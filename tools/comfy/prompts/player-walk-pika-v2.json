@@ -1,0 +1,107 @@
+{
+  "prompt": {
+    "1": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "player-frame1-padded.png"
+      }
+    },
+    "2": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "player-frame1-padded.png"
+      }
+    },
+    "3": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "minimax_h3_fl2va_pruned_w6a8.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "4": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+        "type": "minimax"
+      }
+    },
+    "5": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "minimax_h3_sol_vae_int8_convrot.safetensors"
+      }
+    },
+    "6": {
+      "class_type": "LoraLoaderModelOnly",
+      "inputs": {
+        "model": ["3", 0],
+        "lora_name": "pika_h3_flex_fl2va_v1_bf16.safetensors",
+        "strength_model": 1.0
+      }
+    },
+    "7": {
+      "class_type": "MiniMaxH3ImageToVideo",
+      "inputs": {
+        "clip": ["4", 0],
+        "vae": ["5", 0],
+        "first_frame": ["1", 0],
+        "last_frame": ["2", 0],
+        "prompt": "integrated_multimodal_description: [Shot 1] A 2D hand-drawn cartoon side view of a fat man wearing a mustard-yellow trench coat, round glasses, dark brown trousers and black sneakers, on a pure white background. He performs an exaggerated run cycle IN PLACE, facing right, like a classic 2D game run loop. The camera is completely static: no zoom, no pan, no shake, no perspective change. The character stays centered at the same scale, with the entire body and both shoes fully visible and white space below the shoes. Timing: at 0.0s the pose equals Picture 1, left leg forward and right leg back, left arm back and right arm forward. Around 0.6s both legs pass under the body and the body bounces up. Around 1.2s the pose is reversed: right leg forward, left leg back, right arm back, left arm forward. Around 1.8s the legs pass again. Around 2.4s the pose returns to Picture 1. Repeat this cycle with LARGE, clearly visible strides: thighs swing at least 40 degrees, knees bend, arms swing opposite to the legs, the coat hem and belly bounce, the head bobs up and down. Keep the exact same character design, colors, proportions and line style as Picture 1 in every frame. Picture 2 is identical to Picture 1. The clip begins exactly on Picture 1 and ends exactly on Picture 2, forming a seamless loop. No scenery, no ground shadow, no extra characters, no text, no watermark.\n\noverall_soundscape: quiet studio room tone with soft footsteps.\n\nnon_diegetic_music: none.",
+        "width": 768,
+        "height": 768,
+        "length": 124
+      }
+    },
+    "8": {
+      "class_type": "BasicGuider",
+      "inputs": {
+        "model": ["6", 0],
+        "conditioning": ["7", 0]
+      }
+    },
+    "9": {
+      "class_type": "KSamplerSelect",
+      "inputs": {
+        "sampler_name": "lcm"
+      }
+    },
+    "10": {
+      "class_type": "ManualSigmas",
+      "inputs": {
+        "sigmas": "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"
+      }
+    },
+    "11": {
+      "class_type": "RandomNoise",
+      "inputs": {
+        "noise_seed": 20261125
+      }
+    },
+    "12": {
+      "class_type": "SamplerCustomAdvanced",
+      "inputs": {
+        "noise": ["11", 0],
+        "guider": ["8", 0],
+        "sampler": ["9", 0],
+        "sigmas": ["10", 0],
+        "latent_image": ["7", 1]
+      }
+    },
+    "13": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": ["12", 0],
+        "vae": ["5", 0]
+      }
+    },
+    "14": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": ["13", 0],
+        "filename_prefix": "bapi_walk/pika_try02"
+      }
+    }
+  },
+  "client_id": "bapi-war-pika-test-2"
+}
