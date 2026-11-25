@@ -7,6 +7,9 @@ working_files/
 # 开发截图 / 录屏等临时产物
 .screenshots/
 
+# Trae 分享包（自动生成的压缩产物）
+.trae-html-share-packages/
+
 # 操作系统 / 编辑器产生的垃圾
 .DS_Store
 Thumbs.db
