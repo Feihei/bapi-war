@@ -1,0 +1,79 @@
+{
+    "debtCollector": {
+        "name": "追债人",
+        "textureKey": "enemy-debt-collector",
+        "displayScale": 0.9,
+        "bodyWidth": 64,
+        "bodyHeight": 104,
+        "hp": 2,
+        "speed": 90,
+        "chargeSpeed": 240,
+        "detectRange": 420,
+        "alertMs": 300,
+        "attackCooldownMs": 1200,
+        "wallStunMs": 600,
+        "hurtMs": 250,
+        "score": 100,
+        "contactDamage": true,
+        "dropTable": null
+    },
+    "deliveryRider": {
+        "name": "外卖骑手",
+        "hp": 1,
+        "speed": 320,
+        "alertMs": 300,
+        "attackCooldownMs": 0,
+        "score": 100,
+        "dropTable": null
+    },
+    "cleanerLady": {
+        "name": "保洁大妈",
+        "hp": 3,
+        "speed": 0,
+        "alertMs": 300,
+        "chargeMs": 500,
+        "attackCooldownMs": 2000,
+        "throwSpeedX": 300,
+        "throwSpeedY": -420,
+        "score": 100,
+        "dropTable": null
+    },
+    "guard": {
+        "name": "保安",
+        "hp": 4,
+        "speed": 80,
+        "alertMs": 300,
+        "attackCooldownMs": 1500,
+        "shieldFront": true,
+        "score": 100,
+        "dropTable": null
+    },
+    "strayDog": {
+        "name": "流浪狗",
+        "hp": 1,
+        "speed": 260,
+        "alertMs": 200,
+        "attackCooldownMs": 0,
+        "score": 100,
+        "dropTable": null
+    },
+    "pigeon": {
+        "name": "鸽子群",
+        "hp": 1,
+        "speed": 120,
+        "amplitudeY": 60,
+        "frequency": 1.2,
+        "alertMs": 200,
+        "attackCooldownMs": 2500,
+        "score": 100,
+        "dropTable": null
+    },
+    "eliteDropTable": [
+        { "type": "red", "weight": 25 },
+        { "type": "blue", "weight": 25 },
+        { "type": "green", "weight": 25 },
+        { "type": "soda", "weight": 10 },
+        { "type": "cleanerRefill", "weight": 10 },
+        { "type": "laxative", "weight": 5 }
+    ]
+}

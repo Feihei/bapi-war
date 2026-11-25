@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Bapi War · 胖子开战</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        html,body{
+            width:100%;height:100%;
+            background:#0d1117;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            font-family:'Segoe UI','Microsoft YaHei',sans-serif;
+            overflow:hidden;
+            /* 阻止移动端浏览器手势抢走触摸（滚动/双击缩放/下拉刷新） */
+            touch-action:none;
+            overscroll-behavior:none;
+            -webkit-user-select:none;user-select:none;
+            -webkit-tap-highlight-color:transparent;
+        }
+        #game-container{
+            width:100%;height:100%;
+            border-radius:12px;
+            box-shadow:0 20px 60px rgba(0,0,0,.6);
+            overflow:hidden;
+        }
+        /* canvas 再兜底一次，确保 Phaser 能收到触摸事件 */
+        #game-container canvas{
+            touch-action:none;
+            -ms-touch-action:none;
+        }
+        /* 竖屏提示：手机横屏体验最佳 */
+        #rotate-tip{
+            display:none;
+            position:fixed;inset:0;z-index:9999;
+            background:#0d1117;color:#fff;
+            flex-direction:column;justify-content:center;align-items:center;
+            text-align:center;padding:24px;
+        }
+        #rotate-tip .icon{
+            width:64px;height:64px;margin-bottom:24px;
+            border:6px solid #fff;border-radius:12px;position:relative;
+        }
+        #rotate-tip .icon::after{
+            content:'';position:absolute;top:50%;left:50%;
+            width:24px;height:6px;background:#fff;border-radius:3px;
+            transform:translate(-50%,-50%) rotate(90deg);
+        }
+        #rotate-tip p{font-size:22px;line-height:1.6;color:#ddd}
+        @media (orientation:portrait) and (pointer:coarse){
+            #rotate-tip{display:flex;}
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container"></div>
+    <div id="rotate-tip">
+        <div class="icon"></div>
+        <p>请将手机横屏<br>以获得最佳游戏体验</p>
+    </div>
+
+    <!-- Phaser 3（本地离线副本，复制自 bapi-run） -->
+    <script src="phaser.min.js"></script>
+
+    <!-- 基础 -->
+    <script src="src/namespace.js"></script>
+    <script src="src/config.js"></script>
+
+    <!-- 系统 -->
+    <script src="src/systems/save.js"></script>
+    <script src="src/systems/audio.js"></script>
+    <script src="src/systems/input.js"></script>
+    <script src="src/systems/camera.js"></script>
+
+    <!-- 实体 -->
+    <script src="src/entities/bullet.js"></script>
+    <script src="src/entities/enemy.js"></script>
+    <script src="src/entities/debtCollector.js"></script>
+    <script src="src/entities/player.js"></script>
+
+    <!-- 场景 -->
+    <script src="src/scenes/boot.js"></script>
+    <script src="src/scenes/preload.js"></script>
+    <script src="src/scenes/title.js"></script>
+    <script src="src/scenes/game.js"></script>
+    <script src="src/scenes/hudScene.js"></script>
+    <script src="src/scenes/result.js"></script>
+
+    <!-- 启动 -->
+    <script src="src/main.js"></script>
+</body>
+</html>

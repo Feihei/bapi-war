@@ -1,0 +1,62 @@
+{
+    "normal": {
+        "id": "normal",
+        "name": "便便枪",
+        "iconFrame": 0,
+        "unlimited": true,
+        "fireIntervalMs": 200,
+        "bulletSpeed": 700,
+        "damage": 1,
+        "explodeOnHit": true,
+        "lifeMs": 2000
+    },
+    "red": {
+        "id": "red",
+        "name": "红火便",
+        "ammo": 20,
+        "fireIntervalMs": 200,
+        "bulletSpeed": 700,
+        "damage": 2,
+        "explodeRadius": 90,
+        "explodeOnHit": true,
+        "lifeMs": 2000
+    },
+    "blue": {
+        "id": "blue",
+        "name": "蓝冰便",
+        "ammo": 20,
+        "fireIntervalMs": 200,
+        "bulletSpeed": 700,
+        "damage": 1,
+        "explodeRadius": 60,
+        "slowFactor": 0.5,
+        "slowMs": 3000,
+        "explodeOnHit": true,
+        "lifeMs": 2000
+    },
+    "green": {
+        "id": "green",
+        "name": "绿腐蚀便",
+        "ammo": 24,
+        "fireIntervalMs": 200,
+        "bulletSpeed": 700,
+        "damage": 1,
+        "splashWidth": 140,
+        "splashHeight": 60,
+        "dotPerSecond": 1,
+        "dotMs": 3000,
+        "explodeOnHit": true,
+        "lifeMs": 2000
+    },
+    "gold": {
+        "id": "gold",
+        "name": "金便",
+        "ammo": 5,
+        "fireIntervalMs": 200,
+        "bulletSpeed": 700,
+        "damage": 4,
+        "explodeRadius": 140,
+        "explodeOnHit": true,
+        "lifeMs": 2000
+    }
+}
