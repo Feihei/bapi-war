@@ -229,6 +229,39 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         g.generateTexture('enemy-pigeon', 100, 64);
         g.clear();
 
+        // 建筑设计师：蓝马甲 + 夹图纸 + 手持丁字尺
+        g.fillStyle(0x334155, 1);
+        g.fillRoundedRect(30, 86, 15, 26, 6);
+        g.fillRoundedRect(51, 86, 15, 26, 6);
+        g.fillStyle(0xf1c27d, 1);
+        g.fillCircle(48, 28, 19);
+        g.fillStyle(0x0f172a, 1);
+        g.fillRoundedRect(30, 10, 36, 14, 6);
+        g.fillStyle(0x1d4ed8, 1);
+        g.fillRoundedRect(22, 44, 52, 46, 10);
+        g.fillStyle(0xf8fafc, 1);
+        g.fillRoundedRect(10, 52, 18, 24, 3);
+        g.lineStyle(2, 0x94a3b8, 1);
+        g.lineBetween(13, 58, 25, 58);
+        g.lineBetween(13, 64, 25, 64);
+        g.fillStyle(0xf1c27d, 1);
+        g.fillRect(64, 54, 12, 8);
+        g.fillStyle(0xe2e8f0, 1);
+        g.fillRect(62, 60, 34, 6);
+        g.fillRect(74, 60, 6, 26);
+        g.generateTexture('enemy-architect', 96, 116);
+        g.clear();
+
+        // 丁字尺投掷物（128×128，投掷时旋转）
+        g.fillStyle(0xf8fafc, 1);
+        g.fillRoundedRect(20, 52, 88, 16, 4);
+        g.fillRoundedRect(56, 68, 16, 44, 4);
+        g.lineStyle(3, 0x64748b, 1);
+        g.strokeRoundedRect(20, 52, 88, 16, 4);
+        g.strokeRoundedRect(56, 68, 16, 44, 4);
+        g.generateTexture('tsquare', 128, 128);
+        g.clear();
+
         // 拖把（保洁大妈投掷物）
         g.fillStyle(0x92400e, 1);
         g.fillRect(12, 2, 5, 24);

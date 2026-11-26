@@ -50,6 +50,11 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this.enemyBulletGroup = this.physics.add.group({
             maxSize: BW.CONFIG.enemy.mopMaxAlive
         });
+        this.boomerangGroup = this.physics.add.group({
+            classType: BW.Boomerang,
+            maxSize: 4,
+            runChildUpdate: true
+        });
         this.bottleGroup = this.physics.add.group({
             classType: BW.CleanerBottle,
             maxSize: BW.CONFIG.cleaner.maxBottles,
@@ -236,28 +241,15 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
     _createEnemy(placement) {
         const y = placement.y != null ? placement.y : this.level.groundY;
-        switch (placement.type) {
-            case 'debtCollector':
-                return new BW.DebtCollector(this, placement.x, y, placement);
-            case 'deliveryRider':
-                return new BW.DeliveryRider(this, placement.x, y, placement);
-            case 'cleanerLady':
-                return new BW.CleanerLady(this, placement.x, y, placement);
-            case 'guard':
-                return new BW.Guard(this, placement.x, y, placement);
-            case 'strayDog':
-                return new BW.StrayDog(this, placement.x, y, placement);
-            case 'pigeon':
-                return new BW.Pigeon(this, placement.x, y, placement);
-            default:
-                return null;
-        }
+        const Cls = BW.EnemyTypes.get(placement.type);
+        return Cls ? new Cls(this, placement.x, y, placement) : null;
     }
 
     // 重生：清空场上敌人与敌方投掷物，按检查点重置本段刷兵
     _resetEnemies() {
         this.enemyGroup.clear(true, true);
         this.enemyBulletGroup.clear(true, true);
+        this.boomerangGroup.clear(true, true);
         this.bottleGroup.clear(true, true);
         this.pickupGroup.clear(true, true);
         this._clearPools();
@@ -458,6 +450,13 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this.physics.add.overlap(this.player, this.enemyBulletGroup, (player, mop) => {
             if (!mop.active) return;
             mop.disableBody(true, true);
+            this._onPlayerHit();
+        });
+
+        // 回旋丁字尺（不与地形碰撞，保证一定能飞回主人手中）
+        this.physics.add.overlap(this.player, this.boomerangGroup, (player, ruler) => {
+            if (!ruler.active || ruler._phase === 'idle') return;
+            ruler.disableBody(true, true);
             this._onPlayerHit();
         });
 
@@ -681,6 +680,14 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this.time.delayedCall(BW.CONFIG.enemy.mopLifeMs, () => {
             if (mop.active) mop.disableBody(true, true);
         });
+    }
+
+    // 建筑设计师的回旋丁字尺（策划案 7.1）；targetX/Y 用于朝玩家瞄准
+    spawnEnemyBoomerang(x, y, dir, owner, targetX, targetY) {
+        const ruler = this.boomerangGroup.get(0, 0);
+        if (!ruler) return null;
+        ruler.throwAt(x, y, dir, owner, targetX, targetY);
+        return ruler;
     }
 
     throwCleaner(player) {

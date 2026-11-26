@@ -212,8 +212,9 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
 
         const dx = player.x - this.x;
         const dy = player.y - this.y;
+        // 纵向感知默认 160，高平台敌人（如建筑设计师）可通过 detectRangeY 加大
         return Math.abs(dx) <= this.def.detectRange &&
-            Math.abs(dy) <= BW.CONFIG.enemy.detectRangeY;
+            Math.abs(dy) <= (this.def.detectRangeY || BW.CONFIG.enemy.detectRangeY);
     }
 
     _faceTarget() {

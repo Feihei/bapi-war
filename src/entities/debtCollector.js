@@ -8,3 +8,5 @@ BW.DebtCollector = class DebtCollector extends BW.Enemy {
         super(scene, x, y, 'debtCollector', placement);
     }
 };
+
+BW.EnemyTypes.add('debtCollector', BW.DebtCollector);

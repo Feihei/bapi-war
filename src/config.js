@@ -79,7 +79,10 @@ BW.CONFIG = {
         mopGravityY: 1200,
         mopLifeMs: 3000,
         mopMaxAlive: 20,
-        mopOffscreenMargin: 160
+        mopOffscreenMargin: 160,
+        boomerangSpinDps: 720,
+        boomerangCatchDist: 36,
+        boomerangMaxLifeMs: 8000
     },
 
     // 近战：厕所吸盘（5.2）

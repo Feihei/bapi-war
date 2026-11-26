@@ -225,6 +225,13 @@
                 {
                     "type": "cleanerLady",
                     "x": 4180
+                },
+                {
+                    "type": "architect",
+                    "x": 4500,
+                    "y": 380,
+                    "patrolLeft": 4270,
+                    "patrolRight": 4550
                 }
             ]
         },
@@ -251,6 +258,13 @@
                     "patrolLeft": 4950,
                     "patrolRight": 5250,
                     "elite": true
+                },
+                {
+                    "type": "architect",
+                    "x": 5300,
+                    "y": 470,
+                    "patrolLeft": 5180,
+                    "patrolRight": 5440
                 }
             ]
         },
