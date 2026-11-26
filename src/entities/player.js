@@ -239,11 +239,12 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     _fire() {
+        // 吸盘口位置按主形象逐帧量取（世界坐标 = 源像素 × 0.6）
         const offsets = {
-            side: { dx: this.facing * 46, dy: -102, vx: this.facing, vy: 0 },
-            up: { dx: 0, dy: -140, vx: 0, vy: -1 },
+            side: { dx: this.facing * 67, dy: -73, vx: this.facing, vy: 0 },
+            up: { dx: this.facing * 26, dy: -118, vx: 0, vy: -1 },
             down: { dx: 0, dy: -40, vx: 0, vy: 1 },
-            sit: { dx: this.facing * 31, dy: -40, vx: this.facing, vy: 0 }
+            sit: { dx: this.facing * 57, dy: -37, vx: this.facing, vy: 0 }
         };
         const shot = offsets[this.aim] || offsets.side;
 

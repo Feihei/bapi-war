@@ -58,7 +58,7 @@ BW.TitleScene = class TitleScene extends Phaser.Scene {
             .setStrokeStyle(2, 0x334155);
         this.add.text(width / 2 - 380, 410,
             '移动    A / D   或   ← / →                跳跃    空格\n' +
-            '射击    J（按住连射）                        瞄准    W / ↑ 向上 · S / ↓ 蹲下\n' +
+            '射击    J（按住连射）                        瞄准    W / ↑ 向上 · S / ↓ 坐地\n' +
             '空中瞄准    S / ↓ + 射击 → 向下        单向平台    S / ↓ + 空格 穿落\n' +
             '调试    F1 显示碰撞箱',
             {
