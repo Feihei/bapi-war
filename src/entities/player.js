@@ -1,12 +1,12 @@
 /*
- * 主角（策划案 4.3 / 4.4 / 5.1）
+ * 主角（策划案 4.3 / 4.4 / 5.x）
  * 移动加速度、跳跃（土狼时间 / 跳跃缓冲 / 松键截断）、
- * 水平 / 向上 / 空中向下 / 蹲下水平四种射击方向。
- * 近战与受伤规则在 M2/M3 接入。
+ * 水平 / 向上 / 空中向下 / 坐地水平四种射击方向；
+ * 特殊便便弹药、近战自动切换、洁厕灵投掷、巴豆汽水 / 开塞露限时增益。
  */
 BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, bullets) {
-        super(scene, x, y, 'player', 0);
+        super(scene, x, y, 'player-poses', 0);
         const cfg = BW.CONFIG.player;
 
         scene.add.existing(this);
@@ -25,7 +25,10 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
         this.body.setCollideWorldBounds(false);
 
         this.bullets = bullets;
+        this.registry = scene.registry;
         this.weapon = BW.DATA.weapons.normal;
+        this.weaponId = 'normal';
+        this.specialAmmo = 0;
         this.facing = 1;
         this.aim = 'side';
 
@@ -34,9 +37,17 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
         this.jumpBufferTimer = 0;
         this.jumpCutDone = false;
 
+        this.meleeNeedsRelease = false;
+        this.meleeUntil = 0;
+        this.throwCooldown = 0;
+        this.sodaUntil = 0;
+        this.laxUntil = 0;
+
         this.groundOneWayTime = -Infinity;
         this.invincibleUntil = 0;
         this.isDead = false;
+
+        this._syncWeaponRegistry();
     }
 
     update(intent, delta, time) {
@@ -63,14 +74,11 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
 
         this._updateJump(intent, onGround, time);
         this._updateAim(intent, onGround);
-        this._updateCrouchVisual();
+        this._syncPoseScale();
         this._updateAnimation(onGround);
-
-        this.fireCooldown -= delta;
-        if (intent.shootHeld && this.fireCooldown <= 0) {
-            this._fire();
-            this.fireCooldown = this.weapon.fireIntervalMs;
-        }
+        this._updateAttack(intent, delta);
+        this._updateThrow(intent, delta);
+        this._updateBuffs(time);
 
         this._updateBlink(time);
         this._checkFallOut();
@@ -145,28 +153,50 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
         } else if (intent.aimDown && !onGround) {
             this.aim = 'down';
         } else if (intent.aimDown && onGround) {
-            this.aim = 'crouch';
+            this.aim = 'sit';
         } else {
             this.aim = 'side';
         }
     }
 
-    _updateCrouchVisual() {
+    _syncPoseScale() {
         const cfg = BW.CONFIG.player;
-        const scaleY = this.aim === 'crouch' ? cfg.scale * cfg.crouchScaleY : cfg.scale;
-        this.setScale(cfg.scale, scaleY);
+        this.setScale(cfg.scale);
     }
 
     _updateAnimation(onGround) {
         const walking = Math.abs(this.body.velocity.x) > 20;
+        const now = this.scene.time.now;
+
+        // 近战挥击期间锁定挥击动作
+        if (now < this.meleeUntil) {
+            if (this.anims.getName() !== 'player-melee' || !this.anims.isPlaying) {
+                this.play('player-melee', true);
+            }
+            return;
+        }
 
         if (!onGround) {
             this.anims.stop();
-            this.setFrame(5);
+            this.setTexture('player-poses');
+            this.setFrame(0);
             return;
         }
-        if (this.aim === 'crouch' || !walking) {
+        if (this.aim === 'sit') {
             this.anims.stop();
+            this.setTexture('player-poses');
+            this.setFrame(2);
+            return;
+        }
+        if (this.aim === 'up' && !walking) {
+            this.anims.stop();
+            this.setTexture('player-poses');
+            this.setFrame(1);
+            return;
+        }
+        if (!walking) {
+            this.anims.stop();
+            this.setTexture('player-poses');
             this.setFrame(0);
             return;
         }
@@ -175,26 +205,163 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
         }
     }
 
+    // 近战挥击：吸盘横扫（姿势表 3 → 4）
+    startMelee() {
+        this.anims.stop();
+        this.meleeUntil = this.scene.time.now + BW.CONFIG.melee.swingMs;
+    }
+
+    // 射键：前方有敌人时自动切换为吸盘挥击（5.2），否则远程射击
+    _updateAttack(intent, delta) {
+        this.fireCooldown -= delta;
+
+        if (!intent.shootHeld) {
+            this.meleeNeedsRelease = false;
+            return;
+        }
+        if (this.fireCooldown > 0 || this.meleeNeedsRelease) return;
+
+        const targets = this.scene.getMeleeTargets ? this.scene.getMeleeTargets() : [];
+        if (targets.length > 0) {
+            this.scene.performMelee(this);
+            this.fireCooldown = BW.CONFIG.melee.cooldownMs;
+            this.meleeNeedsRelease = true;
+            return;
+        }
+
+        this._fire();
+        this.fireCooldown = this._fireInterval();
+    }
+
+    _fireInterval() {
+        const base = this.weapon.fireIntervalMs;
+        return this.isSodaActive() ? base / BW.CONFIG.buff.sodaRateMultiplier : base;
+    }
+
     _fire() {
         const offsets = {
-            side: { dx: this.facing * 30, dy: -96, vx: this.facing, vy: 0 },
-            up: { dx: 0, dy: -145, vx: 0, vy: -1 },
+            side: { dx: this.facing * 46, dy: -102, vx: this.facing, vy: 0 },
+            up: { dx: 0, dy: -140, vx: 0, vy: -1 },
             down: { dx: 0, dy: -40, vx: 0, vy: 1 },
-            crouch: { dx: this.facing * 30, dy: -55, vx: this.facing, vy: 0 }
+            sit: { dx: this.facing * 31, dy: -40, vx: this.facing, vy: 0 }
         };
         const shot = offsets[this.aim] || offsets.side;
 
         const bullet = this.bullets.get(this.x + shot.dx, this.y + shot.dy);
         if (!bullet) return;
 
+        const laxative = this.isLaxativeActive();
+        const hasAoe = !!(this.weapon.explodeRadius || this.weapon.splashWidth);
         bullet.fire(
             this.x + shot.dx,
             this.y + shot.dy,
             shot.vx,
             shot.vy,
-            this.weapon
+            this.weapon,
+            {
+                pierce: laxative ? BW.CONFIG.buff.laxativePierce : 0,
+                // 开塞露生效期间特殊便便只保留直击伤害（5.6）
+                suppressAoe: laxative && hasAoe
+            }
         );
         BW.SoundMgr.play('fire');
+
+        this._consumeAmmo();
+    }
+
+    _consumeAmmo() {
+        if (this.weapon.unlimited) return;
+
+        this.specialAmmo -= 1;
+        if (this.specialAmmo <= 0) {
+            this._setWeapon('normal', 0);
+        } else {
+            this._syncWeaponRegistry();
+        }
+    }
+
+    _updateThrow(intent, delta) {
+        this.throwCooldown = Math.max(0, this.throwCooldown - delta);
+        if (!intent.throwPressed || this.throwCooldown > 0) return;
+
+        const ammo = this.registry.get('cleanerAmmo') || 0;
+        if (ammo <= 0) return;
+        if (!this.scene.throwCleaner) return;
+
+        // 同屏最多 3 瓶，池满时不消耗弹药
+        const thrown = this.scene.throwCleaner(this);
+        if (!thrown) return;
+
+        this.registry.set('cleanerAmmo', ammo - 1);
+        this.throwCooldown = BW.CONFIG.cleaner.throwCooldownMs;
+    }
+
+    _updateBuffs(time) {
+        this.registry.set('sodaRemain', Math.max(0, this.sodaUntil - time));
+        this.registry.set('laxRemain', Math.max(0, this.laxUntil - time));
+    }
+
+    isSodaActive() {
+        return this.scene.time.now < this.sodaUntil;
+    }
+
+    isLaxativeActive() {
+        return this.scene.time.now < this.laxUntil;
+    }
+
+    // 巴豆汽水 / 开塞露：不叠加，重复拾取只刷新时长（5.5 / 5.6）
+    applyBuff(type) {
+        const until = this.scene.time.now + BW.CONFIG.buff.durationMs;
+        if (type === 'soda') {
+            this.sodaUntil = until;
+        } else if (type === 'laxative') {
+            this.laxUntil = until;
+        }
+        BW.SoundMgr.play('pickup');
+    }
+
+    /*
+     * 特殊便便拾取（5.3 / 5.7）
+     * 同类型 +10（金便 +2），不同类型直接替换；上限 30（金便 8）。
+     * amount 用于宝箱的固定数量（不受 +10 规则限制，但仍受上限约束）。
+     */
+    applyWeaponPickup(type, amount) {
+        const cfg = BW.CONFIG.special;
+        const cap = type === 'gold' ? cfg.goldMaxAmmo : cfg.maxAmmo;
+
+        if (this.weaponId === type) {
+            const add = amount || (type === 'gold' ? cfg.goldPickupAdd : cfg.pickupAdd);
+            this.specialAmmo = Math.min(cap, this.specialAmmo + add);
+        } else {
+            const base = amount || (BW.DATA.weapons[type] ? BW.DATA.weapons[type].ammo : cfg.pickupAdd);
+            this.specialAmmo = Math.min(cap, base);
+        }
+
+        this._setWeapon(type, this.specialAmmo);
+        BW.SoundMgr.play('pickup');
+    }
+
+    _setWeapon(type, ammo) {
+        this.weaponId = type;
+        this.weapon = BW.DATA.weapons[type] || BW.DATA.weapons.normal;
+        this.specialAmmo = ammo;
+        this._syncWeaponRegistry();
+    }
+
+    _syncWeaponRegistry() {
+        this.registry.set('weaponId', this.weaponId);
+        this.registry.set('weaponAmmo', this.weapon.unlimited ? -1 : this.specialAmmo);
+    }
+
+    // 死亡：清空特殊便便与限时增益（5.7 / 6.3）
+    resetWeapons() {
+        this._setWeapon('normal', 0);
+        this.sodaUntil = 0;
+        this.laxUntil = 0;
+        this.registry.set('sodaRemain', 0);
+        this.registry.set('laxRemain', 0);
+        this.throwCooldown = 0;
+        this.meleeNeedsRelease = false;
     }
 
     _updateBlink(time) {
@@ -226,5 +393,7 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
         this.fireCooldown = 0;
         this.groundOneWayTime = -Infinity;
         this.invincibleUntil = time + BW.CONFIG.player.respawnInvincibleMs;
+        this.resetWeapons();
+        this.registry.set('cleanerAmmo', BW.CONFIG.cleaner.initial);
     }
 };

@@ -3,7 +3,7 @@
  */
 window.addEventListener('load', () => {
     // eslint-disable-next-line no-new
-    new Phaser.Game({
+    window.game = new Phaser.Game({
         type: Phaser.AUTO,
         parent: 'game-container',
         width: BW.CONFIG.width,

@@ -27,7 +27,6 @@ BW.CONFIG = {
         coyoteMs: 100,
         jumpBufferMs: 100,
         jumpCutFactor: 0.45,
-        crouchScaleY: 0.72,
         maxLives: 3,
         respawnInvincibleMs: 1500,
         dropThroughMs: 250
@@ -72,7 +71,81 @@ BW.CONFIG = {
         wallStunBounce: 80,
         deathDurationMs: 380,
         scorePopupDurationMs: 650,
-        respawnDelayMs: 80
+        respawnDelayMs: 80,
+        eliteHpMultiplier: 2,
+        eliteScore: 500,
+        eliteTint: 0xffd166,
+        // 敌方投掷物（保洁大妈的拖把）
+        mopGravityY: 1200,
+        mopLifeMs: 3000,
+        mopMaxAlive: 20,
+        mopOffscreenMargin: 160
+    },
+
+    // 近战：厕所吸盘（5.2）
+    melee: {
+        rangeX: 72,
+        rangeTop: 130,
+        rangeBottom: 20,
+        damage: 2,
+        knockback: 140,
+        cooldownMs: 400,
+        swingMs: 120
+    },
+
+    // 特殊便便拾取（5.3 / 5.7）
+    special: {
+        pickupAdd: 10,
+        goldPickupAdd: 2,
+        maxAmmo: 30,
+        goldMaxAmmo: 8
+    },
+
+    // 洁厕灵（5.4 / 5.8）
+    cleaner: {
+        initial: 10,
+        max: 20,
+        refill: 3,
+        throwCooldownMs: 600,
+        gravityY: 1800,
+        throwSpeedX: 320,
+        throwSpeedY: -420,
+        bounceCount: 3,
+        bounceY: -0.45,
+        bounceX: 0.8,
+        explodeDelayMs: 150,
+        lifeMs: 2500,
+        explodeRadius: 140,
+        damage: 4,
+        knockback: 260,
+        poolRadius: 120,
+        poolMs: 3000,
+        poolTickMs: 500,
+        poolDamage: 1,
+        maxBottles: 3,
+        maxPools: 3
+    },
+
+    // 限时增益（5.5 / 5.6）
+    buff: {
+        durationMs: 10000,
+        sodaRateMultiplier: 3,
+        laxativePierce: 3
+    },
+
+    // 木箱与特殊宝箱（6.5）
+    crate: {
+        size: 64,
+        score: 50,
+        chestScore: 100
+    },
+
+    // 掉落物（5.7）
+    pickup: {
+        maxOnField: 1,
+        floatAmplitude: 8,
+        floatMs: 1200,
+        size: 44
     },
 
     // 调试

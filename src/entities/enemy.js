@@ -3,6 +3,7 @@
  * idle → alert(警戒) → attack(攻击) → cooldown(冷却) → hurt(受击/硬直) → death
  * 血量、速度、射程、冷却全部来自 src/data/enemies.json。
  * 新敌人优先继承本类并覆写 _updateIdle / _startAttack / _updateAttack。
+ * 状态效果：减速（蓝冰便）与腐蚀持续伤害（绿腐蚀便）也在本类统一处理。
  */
 BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, typeKey, placement) {
@@ -11,8 +12,9 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
 
         this.typeKey = typeKey;
         this.def = def;
-        this.hp = def.hp;
-        this.maxHp = def.hp;
+        this.elite = !!(placement && placement.elite);
+        this.hp = this.elite ? def.hp * BW.CONFIG.enemy.eliteHpMultiplier : def.hp;
+        this.maxHp = this.hp;
         this.isDying = false;
 
         this.state = 'idle';
@@ -20,12 +22,21 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.stateDuration = 0;
 
         this.facing = -1;
+        this.baseY = y;
+        this.spawnGroupId = placement && placement.groupId;
         this.patrolLeft = (placement && placement.patrolLeft != null)
             ? placement.patrolLeft
             : x - 160;
         this.patrolRight = (placement && placement.patrolRight != null)
             ? placement.patrolRight
             : x + 160;
+
+        // 状态效果
+        this.slowUntil = 0;
+        this.slowFactor = 1;
+        this.dotUntil = 0;
+        this.dotNextTick = 0;
+        this.dotPerTick = 0;
 
         scene.add.existing(this);
         scene.physics.add.existing(this);
@@ -44,12 +55,19 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         );
         this.body.setMaxVelocity(2000, BW.CONFIG.maxFallSpeed);
         this.body.setCollideWorldBounds(false);
+
+        if (def.flying) {
+            this.body.setAllowGravity(false);
+        }
+
+        this._applyBaseTint();
     }
 
     update(time, delta) {
         if (this.isDying) return;
 
         this.stateTime += delta;
+        this._updateStatus(time);
 
         switch (this.state) {
             case 'idle':
@@ -77,7 +95,6 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
 
             case 'hurt':
                 if (this.stateTime >= this.stateDuration) {
-                    this.clearTint();
                     this._setState('cooldown', this.def.attackCooldownMs);
                 }
                 break;
@@ -87,14 +104,60 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         }
     }
 
+    _updateStatus(time) {
+        if (this.slowUntil > 0 && time >= this.slowUntil) {
+            this.slowUntil = 0;
+            this.slowFactor = 1;
+        }
+
+        if (this.dotUntil > 0 && time >= this.dotUntil) {
+            this.dotUntil = 0;
+        } else if (this.dotUntil > 0 && time >= this.dotNextTick) {
+            this.dotNextTick = time + 1000;
+            this.takeDamage(this.dotPerTick, this.x, { silent: true, source: 'special' });
+        }
+    }
+
+    _applyBaseTint() {
+        if (this.elite) {
+            this.setTint(BW.CONFIG.enemy.eliteTint);
+        } else {
+            this.clearTint();
+        }
+    }
+
     _setState(state, duration) {
         this.state = state;
         this.stateTime = 0;
         this.stateDuration = duration || 0;
         this.body.setVelocityX(0);
         if (state !== 'hurt') {
-            this.clearTint();
+            this._applyBaseTint();
         }
+    }
+
+    // 减速（蓝冰便）；刷新时长不叠加
+    applySlow(factor, durationMs) {
+        if (this.isDying || !this.active) return;
+        if (this.def.immuneSlow || this.typeKey === 'toiletKing') return;
+        this.slowFactor = Math.min(this.slowFactor === 1 ? factor : this.slowFactor, factor);
+        this.slowUntil = this.scene.time.now + durationMs;
+    }
+
+    // 腐蚀持续伤害；刷新时长不叠加
+    applyDot(damagePerSecond, durationMs) {
+        if (this.isDying || !this.active) return;
+        this.dotPerTick = damagePerSecond;
+        this.dotUntil = this.scene.time.now + durationMs;
+        this.dotNextTick = this.scene.time.now + 1000;
+    }
+
+    _speedScale() {
+        return this.scene.time.now < this.slowUntil ? this.slowFactor : 1;
+    }
+
+    _move(vx) {
+        this.body.setVelocityX(vx * this._speedScale());
     }
 
     _updateIdle() {
@@ -105,7 +168,7 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
             return;
         }
 
-        this.body.setVelocityX(this.facing * this.def.speed);
+        this._move(this.facing * this.def.speed);
 
         const hitPatrolBound =
             (this.facing < 0 && this.x <= this.patrolLeft) ||
@@ -120,13 +183,13 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
     }
 
     _startAttack() {
-        this.clearTint();
+        this._applyBaseTint();
         this._setState('attack');
-        this.body.setVelocityX(this.facing * this.def.chargeSpeed);
+        this._move(this.facing * (this.def.chargeSpeed || this.def.speed));
     }
 
     _updateAttack() {
-        this.body.setVelocityX(this.facing * this.def.chargeSpeed);
+        this._move(this.facing * (this.def.chargeSpeed || this.def.speed));
 
         const hitPatrolBound =
             (this.facing < 0 && this.x <= this.patrolLeft) ||
@@ -137,9 +200,9 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
 
         // 策划案 7.1：撞墙后硬直 0.6s
         if (hitPatrolBound || hitWall) {
-            this._setState('hurt', this.def.wallStunMs);
+            this._setState('hurt', this.def.wallStunMs || 600);
             this.setTint(0x94a3b8);
-            this.body.setVelocityX(-this.facing * BW.CONFIG.enemy.wallStunBounce);
+            this._move(-this.facing * BW.CONFIG.enemy.wallStunBounce);
         }
     }
 
@@ -168,32 +231,69 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         this._face(-this.facing);
     }
 
-    // 受到玩家子弹伤害；fromX 用于决定击退方向
-    hit(damage, fromX) {
-        if (this.isDying || !this.active) return;
+    /*
+     * 受到伤害；fromX 决定击退方向。
+     * opts: { silent, bypassShield, impactY, source }
+     * 返回是否真正造成伤害（盾牌挡下时为 false）。
+     */
+    hit(damage, fromX, opts) {
+        if (this.isDying || !this.active) return false;
+        opts = opts || {};
+
+        if (this.def.shieldFront && !opts.bypassShield) {
+            const fromFront = this.facing > 0 ? fromX >= this.x : fromX <= this.x;
+            const fromAbove = opts.impactY != null && opts.impactY < this.y - 70;
+            if (fromFront && !fromAbove) {
+                this._blockHit();
+                return false;
+            }
+        }
+
+        return this.takeDamage(damage, fromX, opts);
+    }
+
+    takeDamage(damage, fromX, opts) {
+        if (this.isDying || !this.active) return false;
+        opts = opts || {};
 
         this.hp -= damage;
         if (this.hp <= 0) {
-            this._die();
-            return;
+            this._die(opts);
+            return true;
         }
 
-        this._setState('hurt', this.def.hurtMs || 250);
-        const direction = this.x >= fromX ? 1 : -1;
-        this.body.setVelocity(
-            direction * BW.CONFIG.enemy.knockbackX,
-            BW.CONFIG.enemy.knockbackY
-        );
+        if (!opts.silent) {
+            this._setState('hurt', this.def.hurtMs || 250);
+            const direction = this.x >= fromX ? 1 : -1;
+            this.body.setVelocity(
+                direction * BW.CONFIG.enemy.knockbackX,
+                BW.CONFIG.enemy.knockbackY
+            );
+        }
 
         this.setTintFill(0xffffff);
         this.scene.time.delayedCall(80, () => {
             if (this.active && !this.isDying) {
-                this.clearTint();
+                this._applyBaseTint();
             }
         });
+        return true;
     }
 
-    _die() {
+    // 正面被盾牌挡下：少量击退 + 提示音
+    _blockHit() {
+        this.setTintFill(0xffffff);
+        this.scene.time.delayedCall(70, () => {
+            if (this.active && !this.isDying) this._applyBaseTint();
+        });
+        this.body.setVelocityX(-this.facing * 40);
+        BW.SoundMgr.play('bump');
+        if (this.scene.showBlockPopup) {
+            this.scene.showBlockPopup(this.x, this.y - 110);
+        }
+    }
+
+    _die(opts) {
         this.isDying = true;
         this.state = 'death';
         this.setTintFill(0xffffff);
@@ -203,7 +303,7 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         }
         this.setVelocity(0, 0);
 
-        this.scene.onEnemyKilled(this);
+        this.scene.onEnemyKilled(this, opts || {});
 
         this.scene.tweens.add({
             targets: this,
