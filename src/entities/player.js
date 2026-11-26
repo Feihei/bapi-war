@@ -252,7 +252,7 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
         if (!bullet) return;
 
         const laxative = this.isLaxativeActive();
-        const hasAoe = !!(this.weapon.explodeRadius || this.weapon.splashWidth);
+        const hasAoe = !!(this.weapon.effects && this.weapon.effects.length);
         bullet.fire(
             this.x + shot.dx,
             this.y + shot.dy,
@@ -323,19 +323,19 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
 
     /*
      * 特殊便便拾取（5.3 / 5.7）
-     * 同类型 +10（金便 +2），不同类型直接替换；上限 30（金便 8）。
-     * amount 用于宝箱的固定数量（不受 +10 规则限制，但仍受上限约束）。
+     * 数值全部来自 weapons.json 描述符：pickupAdd / maxAmmo / ammo。
+     * 同类型 +pickupAdd，不同类型取 ammo；amount 用于宝箱固定数量（仍受上限约束）。
      */
     applyWeaponPickup(type, amount) {
-        const cfg = BW.CONFIG.special;
-        const cap = type === 'gold' ? cfg.goldMaxAmmo : cfg.maxAmmo;
+        const weapon = BW.DATA.weapons[type];
+        if (!weapon) return;
+        const cap = weapon.maxAmmo;
+        const add = weapon.pickupAdd;
 
         if (this.weaponId === type) {
-            const add = amount || (type === 'gold' ? cfg.goldPickupAdd : cfg.pickupAdd);
-            this.specialAmmo = Math.min(cap, this.specialAmmo + add);
+            this.specialAmmo = Math.min(cap, this.specialAmmo + (amount || add));
         } else {
-            const base = amount || (BW.DATA.weapons[type] ? BW.DATA.weapons[type].ammo : cfg.pickupAdd);
-            this.specialAmmo = Math.min(cap, base);
+            this.specialAmmo = Math.min(cap, amount || weapon.ammo || add);
         }
 
         this._setWeapon(type, this.specialAmmo);

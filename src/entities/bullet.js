@@ -49,15 +49,9 @@ BW.Bullet = class Bullet extends Phaser.Physics.Arcade.Sprite {
         this.body.setVelocity(dirX * weapon.bulletSpeed, dirY * weapon.bulletSpeed);
     }
 
-    // 特殊便便靠 tint / scale 区分（策划案 5.3）
+    // 特殊便便靠 tint / scale 区分，皮肤数据来自 weapons.json（策划案 5.3）
     _applySkin(weapon) {
-        const skins = {
-            red: { tint: 0xff7a45, scale: 0.62 },
-            blue: { tint: 0x7dd3fc, scale: 0.55 },
-            green: { tint: 0x86efac, scale: 0.58 },
-            gold: { tint: 0xffe066, scale: 0.72 }
-        };
-        const skin = skins[weapon.id];
+        const skin = weapon.skin;
         if (!skin) {
             this.clearTint();
             return;

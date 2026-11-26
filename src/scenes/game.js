@@ -521,74 +521,13 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         }
     }
 
-    // 特殊便便范围 / 状态效果（5.3）
+    // 特殊便便效果执行器：按 weapon.effects 顺序查 BW.WeaponEffects handler（5.3）
     _applyWeaponEffects(hitEnemy, bullet) {
-        const weapon = bullet.weapon;
-        const x = bullet.x;
-        const y = bullet.y;
-        const enemies = this.enemyGroup.getChildren()
-            .filter((e) => e.active && !e.isDying);
-
-        if (weapon.explodeRadius) {
-            const radius = weapon.explodeRadius;
-
-            enemies.forEach((enemy) => {
-                if (enemy === hitEnemy) return;
-                const centerY = enemy.y - 40;
-                if (Phaser.Math.Distance.Between(x, y, enemy.x, centerY) > radius) return;
-
-                enemy.hit(weapon.damage, x, {
-                    impactY: y,
-                    source: 'special',
-                    bypassShield: y < enemy.y - 70
-                });
-                // 红火便：对上方单位额外 2 点（5.3）
-                if (weapon.id === 'red' && centerY < y && enemy.active && !enemy.isDying) {
-                    enemy.takeDamage(2, x, { silent: true });
-                }
-                if (weapon.slowFactor) {
-                    enemy.applySlow(weapon.slowFactor, weapon.slowMs);
-                }
-            });
-
-            if (weapon.id === 'red' && hitEnemy.active && !hitEnemy.isDying && hitEnemy.y - 40 < y) {
-                hitEnemy.takeDamage(2, x, { silent: true });
-            }
-            if (weapon.slowFactor && hitEnemy.active && !hitEnemy.isDying) {
-                hitEnemy.applySlow(weapon.slowFactor, weapon.slowMs);
-            }
-
-            this._showBurst(x, y, radius, this._weaponColor(weapon.id));
-            this.cameras.main.shake(90, 0.002);
-        }
-
-        if (weapon.splashWidth) {
-            const halfW = weapon.splashWidth / 2;
-            const halfH = weapon.splashHeight / 2;
-
-            enemies.forEach((enemy) => {
-                if (Math.abs(enemy.x - x) > halfW) return;
-                if (Math.abs((enemy.y - 40) - y) > halfH) return;
-
-                if (enemy !== hitEnemy) {
-                    enemy.hit(weapon.damage, x, { impactY: y, source: 'special' });
-                }
-                if (enemy.active && !enemy.isDying) {
-                    enemy.applyDot(weapon.dotPerSecond, weapon.dotMs);
-                }
-            });
-
-            this._showBurst(x, y, halfW, 0x86efac);
-        }
-    }
-
-    _weaponColor(id) {
-        return {
-            red: 0xff7a45,
-            blue: 0x7dd3fc,
-            green: 0x86efac,
-            gold: 0xffe066
-        }[id] || 0xfbbf24;
+        bullet._aoeSet = null;
+        (bullet.weapon.effects || []).forEach((effect) => {
+            const handler = BW.WeaponEffects.get(effect.type);
+            if (handler) handler(this, hitEnemy, bullet, effect);
+        });
     }
 
     _showBurst(x, y, radius, color) {

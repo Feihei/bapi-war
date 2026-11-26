@@ -17,9 +17,15 @@
         "fireIntervalMs": 200,
         "bulletSpeed": 700,
         "damage": 2,
-        "explodeRadius": 90,
         "explodeOnHit": true,
-        "lifeMs": 2000
+        "lifeMs": 2000,
+        "skin": { "tint": 16742981, "scale": 0.62 },
+        "burstColor": 16742981,
+        "pickupAdd": 10,
+        "maxAmmo": 30,
+        "effects": [
+            { "type": "explode", "radius": 90, "bonusAboveDamage": 2 }
+        ]
     },
     "blue": {
         "id": "blue",
@@ -28,11 +34,16 @@
         "fireIntervalMs": 200,
         "bulletSpeed": 700,
         "damage": 1,
-        "explodeRadius": 60,
-        "slowFactor": 0.5,
-        "slowMs": 3000,
         "explodeOnHit": true,
-        "lifeMs": 2000
+        "lifeMs": 2000,
+        "skin": { "tint": 8246268, "scale": 0.55 },
+        "burstColor": 8246268,
+        "pickupAdd": 10,
+        "maxAmmo": 30,
+        "effects": [
+            { "type": "explode", "radius": 60 },
+            { "type": "slow", "factor": 0.5, "ms": 3000 }
+        ]
     },
     "green": {
         "id": "green",
@@ -41,12 +52,15 @@
         "fireIntervalMs": 200,
         "bulletSpeed": 700,
         "damage": 1,
-        "splashWidth": 140,
-        "splashHeight": 60,
-        "dotPerSecond": 1,
-        "dotMs": 3000,
         "explodeOnHit": true,
-        "lifeMs": 2000
+        "lifeMs": 2000,
+        "skin": { "tint": 8843180, "scale": 0.58 },
+        "burstColor": 8843180,
+        "pickupAdd": 10,
+        "maxAmmo": 30,
+        "effects": [
+            { "type": "dotSplash", "width": 140, "height": 60, "dps": 1, "ms": 3000 }
+        ]
     },
     "gold": {
         "id": "gold",
@@ -55,8 +69,14 @@
         "fireIntervalMs": 200,
         "bulletSpeed": 700,
         "damage": 4,
-        "explodeRadius": 140,
         "explodeOnHit": true,
-        "lifeMs": 2000
+        "lifeMs": 2000,
+        "skin": { "tint": 16769126, "scale": 0.72 },
+        "burstColor": 16769126,
+        "pickupAdd": 2,
+        "maxAmmo": 8,
+        "effects": [
+            { "type": "explode", "radius": 140 }
+        ]
     }
 }
