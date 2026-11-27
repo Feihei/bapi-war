@@ -261,83 +261,31 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         });
     }
 
-    // ---------- 木箱与特殊宝箱（策划案 6.5） ----------
+    // ---------- 场景机关（策划案 6.5，按 kind 查 BW.Mechanisms） ----------
 
     _createCrates() {
-        (this.level.crates || []).forEach((c) => {
-            if (this.destroyedCrates.has(c.id)) return;
-            this._createCrate(c);
-        });
-        (this.level.chests || []).forEach((c) => {
-            if (this.destroyedChests.has(c.id)) return;
-            if (c.checkpoint && c.checkpoint !== this.lastCheckpoint.id) return;
-            this._createCrate(c);
+        (this.level.mechanisms || []).forEach((def) => {
+            const mech = BW.Mechanisms.get(def.kind);
+            if (mech && mech.create) mech.create(this, def);
         });
     }
 
-    _createCrate(data) {
-        const isChest = data.kind !== 'crate' || data.content;
-        const image = this.add.image(data.x, data.y, isChest ? 'chest' : 'crate')
-            .setDepth(12)
-            .setScale(1.5);
-        this.crateGroup.add(image);
-
-        image.crateData = data;
-        image.isChest = isChest;
-        image.hp = 1;
-
-        if (isChest) {
-            this.tweens.add({
-                targets: image,
-                alpha: { from: 1, to: 0.72 },
-                duration: 900,
-                yoyo: true,
-                repeat: -1,
-                ease: 'Sine.easeInOut'
-            });
-        }
+    // 保留方法名作为统一受击入口：子弹 / 近战 / 洁厕灵爆炸共用
+    _hitCrate(mech, damage) {
+        const def = BW.Mechanisms.get(mech.mechKind);
+        if (def && def.onHit) def.onHit(this, mech, damage);
     }
 
-    _hitCrate(crate, damage) {
-        if (!crate.active || crate.broken) return;
-
-        crate.hp -= damage;
-        if (crate.hp > 0) {
-            crate.setTintFill(0xffffff);
-            this.time.delayedCall(60, () => {
-                if (crate.active) crate.clearTint();
-            });
-            return;
-        }
-
-        crate.broken = true;
-        const data = crate.crateData;
-
-        if (crate.isChest) {
-            this.destroyedChests.add(data.id);
-            this.addScore(BW.CONFIG.crate.chestScore);
-            this._showScorePopup(crate.x, crate.y - 40, BW.CONFIG.crate.chestScore);
-            this._spawnPickup(data.content, crate.x, crate.y - 30, data.contentAmount);
-            this._showBurst(crate.x, crate.y, 60, 0xfbbf24);
-        } else {
-            this.destroyedCrates.add(data.id);
-            this.addScore(BW.CONFIG.crate.score);
-            this._showScorePopup(crate.x, crate.y - 40, BW.CONFIG.crate.score);
-            this._showBurst(crate.x, crate.y, 46, 0x92400e);
-        }
-
-        BW.SoundMgr.play('explode');
-        crate.destroy();
+    _forEachCheckpointMech(cp, refreshing) {
+        BW.Mechanisms.ids().forEach((kind) => {
+            const mech = BW.Mechanisms.get(kind);
+            if (mech && mech.onCheckpoint) mech.onCheckpoint(this, cp, refreshing);
+        });
     }
 
     // 检查点补给宝箱随 CP5 重生刷新（5.7）
     _refreshCheckpointChests() {
-        (this.level.chests || []).forEach((c) => {
-            if (c.checkpoint !== this.lastCheckpoint.id) return;
-            if (!this.destroyedChests.has(c.id)) return;
-            this.destroyedChests.delete(c.id);
-            this._createCrate(c);
-        });
+        this._forEachCheckpointMech(this.lastCheckpoint, true);
     }
 
     // ---------- 掉落物（策划案 5.7） ----------
@@ -752,15 +700,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
     // Boss 入口补给箱到达 CP5 时出现（不依赖重生）
     _ensureCheckpointChests(cp) {
-        (this.level.chests || []).forEach((c) => {
-            if (c.checkpoint !== cp.id) return;
-            if (this.destroyedChests.has(c.id)) return;
-
-            const exists = this.crateGroup.getChildren().some(
-                (img) => img.active && img.crateData && img.crateData.id === c.id
-            );
-            if (!exists) this._createCrate(c);
-        });
+        this._forEachCheckpointMech(cp, false);
     }
 
     _updateBossHint() {

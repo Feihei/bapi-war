@@ -293,7 +293,7 @@
             ]
         }
     ],
-    "crates": [
+    "mechanisms": [
         {
             "id": "c1",
             "kind": "crate",
@@ -317,11 +317,10 @@
             "kind": "crate",
             "x": 4380,
             "y": 552
-        }
-    ],
-    "chests": [
+        },
         {
             "id": "chest-s1a",
+            "kind": "chest",
             "x": 1430,
             "y": 552,
             "content": "blue",
@@ -329,6 +328,7 @@
         },
         {
             "id": "chest-s1b",
+            "kind": "chest",
             "x": 2880,
             "y": 552,
             "content": "cleanerRefill",
@@ -336,6 +336,7 @@
         },
         {
             "id": "chest-s2a",
+            "kind": "chest",
             "x": 4400,
             "y": 332,
             "content": "gold",
@@ -343,6 +344,7 @@
         },
         {
             "id": "chest-s2b",
+            "kind": "chest",
             "x": 5300,
             "y": 422,
             "content": "laxative",
@@ -350,6 +352,7 @@
         },
         {
             "id": "chest-boss",
+            "kind": "chest",
             "x": 6560,
             "y": 552,
             "content": "red",
