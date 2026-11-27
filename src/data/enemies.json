@@ -46,8 +46,12 @@
         "alertMs": 300,
         "chargeMs": 500,
         "attackCooldownMs": 2000,
-        "throwSpeedX": 300,
-        "throwSpeedY": -420,
+        "projectile": {
+            "kind": "lob",
+            "speedX": 300,
+            "speedY": -420,
+            "lifeMs": 3000
+        },
         "hurtMs": 250,
         "score": 100,
         "contactDamage": true,
@@ -103,9 +107,15 @@
         "alertMs": 280,
         "meleeRange": 120,
         "attackCooldownMs": 1600,
-        "boomerangSpeed": 300,
-        "boomerangFlyMs": 3000,
-        "boomerangReturnSpeed": 340,
+        "projectile": {
+            "kind": "boomerang",
+            "speed": 300,
+            "flyMs": 3000,
+            "returnSpeed": 340,
+            "spinDps": 720,
+            "catchDist": 36,
+            "maxLifeMs": 8000
+        },
         "hurtMs": 250,
         "score": 100,
         "contactDamage": true,

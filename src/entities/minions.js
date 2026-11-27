@@ -101,8 +101,8 @@ BW.CleanerLady = class CleanerLady extends BW.Enemy {
         this._faceTarget();
         const x = this.x + this.facing * 34;
         const y = this.y - 96;
-        if (this.scene.spawnEnemyMop) {
-            this.scene.spawnEnemyMop(x, y, this.facing, this.def);
+        if (this.scene.spawnEnemyProjectile) {
+            this.scene.spawnEnemyProjectile(this.def.projectile.kind, x, y, this);
         }
     }
 };
@@ -272,17 +272,16 @@ BW.Architect = class Architect extends BW.Enemy {
         }
 
         // 中距离：掷出丁字尺（瞄准玩家位置），进入「脱手」状态
-        this._setState('attack', this.def.boomerangFlyMs + 1500);
+        this._setState('attack', this.def.projectile.flyMs + 1500);
         this._disarmed = true;
         this.setTint(0xffd166);
         this._faceTarget();
-        this._activeBoomerang = this.scene.spawnEnemyBoomerang(
+        this._activeBoomerang = this.scene.spawnEnemyProjectile(
+            this.def.projectile.kind,
             this.x + this.facing * 30,
             this.y - 92,
-            this.facing,
             this,
-            player.x,
-            player.y - 60
+            { x: player.x, y: player.y - 60 }
         );
     }
 

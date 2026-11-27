@@ -12,21 +12,13 @@ BW.Pickup = class Pickup extends Phaser.Physics.Arcade.Sprite {
     }
 
     spawn(x, y, type, amount) {
-        const icons = {
-            red: 'icon-red',
-            blue: 'icon-blue',
-            green: 'icon-green',
-            gold: 'icon-gold',
-            soda: 'icon-soda',
-            laxative: 'icon-laxative',
-            cleanerRefill: 'icon-cleaner'
-        };
+        const def = BW.DATA.pickups && BW.DATA.pickups[type];
 
         this.pickupType = type;
         this.amount = amount || 0;
         this.baseY = y;
 
-        this.setTexture(icons[type] || 'icon-red');
+        this.setTexture((def && def.icon) || 'icon-red');
         this.enableBody(true, x, y, true, true);
         this.setActive(true);
         this.setVisible(true);

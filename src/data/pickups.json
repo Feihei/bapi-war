@@ -1,0 +1,9 @@
+{
+    "red":           { "icon": "icon-red",      "onCollect": "weapon",  "score": 200 },
+    "blue":          { "icon": "icon-blue",     "onCollect": "weapon",  "score": 200 },
+    "green":         { "icon": "icon-green",    "onCollect": "weapon",  "score": 200 },
+    "gold":          { "icon": "icon-gold",     "onCollect": "weapon",  "score": 400 },
+    "soda":          { "icon": "icon-soda",     "onCollect": "buff",    "buff": "soda",     "score": 200 },
+    "laxative":      { "icon": "icon-laxative", "onCollect": "buff",    "buff": "laxative", "score": 200 },
+    "cleanerRefill": { "icon": "icon-cleaner",  "onCollect": "cleaner", "score": 100 }
+}

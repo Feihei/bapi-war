@@ -48,6 +48,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         this.load.json('level1', 'src/data/level1.json');
         this.load.json('weapons', 'src/data/weapons.json');
         this.load.json('enemies', 'src/data/enemies.json');
+        this.load.json('pickups', 'src/data/pickups.json');
 
         // 占位音效（与 bapi-run 一致，缺失时 SoundMgr 静默跳过）
         this.load.audio('fire', 'assets/audio/fire.mp3');
@@ -60,7 +61,8 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         BW.DATA = {
             level1: this.cache.json.get('level1'),
             weapons: this.cache.json.get('weapons'),
-            enemies: this.cache.json.get('enemies')
+            enemies: this.cache.json.get('enemies'),
+            pickups: this.cache.json.get('pickups')
         };
 
         this._createPlaceholderTextures();

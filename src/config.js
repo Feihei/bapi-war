@@ -75,14 +75,8 @@ BW.CONFIG = {
         eliteHpMultiplier: 2,
         eliteScore: 500,
         eliteTint: 0xffd166,
-        // 敌方投掷物（保洁大妈的拖把）
-        mopGravityY: 1200,
-        mopLifeMs: 3000,
-        mopMaxAlive: 20,
-        mopOffscreenMargin: 160,
-        boomerangSpinDps: 720,
-        boomerangCatchDist: 36,
-        boomerangMaxLifeMs: 8000
+        // 敌方投掷物池容量（单体物理/行为参数见 enemies.json 的 projectile）
+        mopMaxAlive: 20
     },
 
     // 近战：厕所吸盘（5.2）

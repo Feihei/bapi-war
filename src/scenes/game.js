@@ -48,6 +48,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
         this.enemyGroup = this.physics.add.group({ runChildUpdate: true });
         this.enemyBulletGroup = this.physics.add.group({
+            classType: BW.MopProjectile,
             maxSize: BW.CONFIG.enemy.mopMaxAlive
         });
         this.boomerangGroup = this.physics.add.group({
@@ -306,24 +307,10 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
     _collectPickup(pickup) {
         if (!pickup.active) return;
-        const type = pickup.pickupType;
-        const cfg = BW.CONFIG;
 
-        if (type === 'red' || type === 'blue' || type === 'green' || type === 'gold') {
-            this.player.applyWeaponPickup(type, pickup.amount);
-            this.addScore(type === 'gold' ? 400 : 200);
-        } else if (type === 'soda' || type === 'laxative') {
-            this.player.applyBuff(type);
-            this.addScore(200);
-        } else if (type === 'cleanerRefill') {
-            const ammo = this.registry.get('cleanerAmmo') || 0;
-            if (ammo >= cfg.cleaner.max) {
-                this.addScore(100);
-            } else {
-                this.registry.set('cleanerAmmo', Math.min(cfg.cleaner.max, ammo + cfg.cleaner.refill));
-                BW.SoundMgr.play('pickup');
-            }
-        }
+        const def = BW.DATA.pickups && BW.DATA.pickups[pickup.pickupType];
+        const handler = def && BW.PickupTypes.get(def.onCollect);
+        if (handler) handler(this, this.player, def, pickup);
 
         pickup.collect();
     }
@@ -545,36 +532,17 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
     // ---------- 敌方投掷物 / 洁厕灵 ----------
 
-    spawnEnemyMop(x, y, facing, def) {
-        const mop = this.enemyBulletGroup.get(x, y, 'enemy-mop');
-        if (!mop) return;
+    // 泛化投掷入口：kind 查表决定投掷物类，参数来自 owner.def.projectile
+    spawnEnemyProjectile(kind, x, y, owner, target) {
+        const Cls = BW.Projectiles.get(kind);
+        if (!Cls) return null;
 
-        mop.setActive(true);
-        mop.setVisible(true);
-        mop.enableBody(true, x, y, true, true);
-        mop.setDepth(24);
-        mop.setScale(1.2);
-        mop.setAngle(0);
+        const group = this[Cls.poolKey] || this.enemyBulletGroup;
+        const p = group.get(0, 0);
+        if (!p) return null;
 
-        mop.body.setAllowGravity(true);
-        mop.body.setSize(24, 34, true);
-        mop.body.setVelocity(
-            facing * (def.throwSpeedX || 300),
-            def.throwSpeedY || -420
-        );
-        mop.setAngularVelocity(facing * 300);
-
-        this.time.delayedCall(BW.CONFIG.enemy.mopLifeMs, () => {
-            if (mop.active) mop.disableBody(true, true);
-        });
-    }
-
-    // 建筑设计师的回旋丁字尺（策划案 7.1）；targetX/Y 用于朝玩家瞄准
-    spawnEnemyBoomerang(x, y, dir, owner, targetX, targetY) {
-        const ruler = this.boomerangGroup.get(0, 0);
-        if (!ruler) return null;
-        ruler.throwAt(x, y, dir, owner, targetX, targetY);
-        return ruler;
+        p.launch(x, y, owner, target);
+        return p;
     }
 
     throwCleaner(player) {
