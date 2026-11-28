@@ -1,0 +1,5 @@
+Object-only job: no style reference image is passed, the style rules live in 00-style.txt.
+
+Object: a small sturdy wooden MATERIALS CRATE for a construction site, shown as a flat front-on square cartoon box with slightly rounded corners. Warm medium-brown wooden planks with two darker diagonal cross braces forming an X on the front, a lighter tan top edge and four small dark corner nails. Solid flat colors only, no perspective, no 3D depth, no open lid.
+
+Uniform thick black outlines, flat cel colors with at most one hard-edged darker shade per color, no gradients, no glossy highlights, no photorealism. The WHOLE crate is fully visible and centered in the image with generous white margin on all sides, pure white background, no shadow, no ground line, no text, no watermark, no scenery, no extra objects.

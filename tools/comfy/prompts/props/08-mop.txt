@@ -1,0 +1,5 @@
+Object-only job: no style reference image is passed, the style rules live in 00-style.txt.
+
+Object: a wet cleaning MOP seen from the side, tilted diagonally with the wooden handle running from the upper LEFT down to the lower RIGHT. The handle is a flat light-brown wooden stick with a dark brown end cap, the mop head at the lower right is a bundle of cream-white cloth strips with thick black outlines and a grey metal collar where it meets the handle. Simple cartoon shapes, no motion lines, no splashing water.
+
+Uniform thick black outlines, flat cel colors with at most one hard-edged darker shade per color, no gradients, no glossy highlights, no photorealism. The WHOLE mop is fully visible and centered in the image with generous white margin on all sides, pure white background, no shadow, no ground line, no text, no watermark, no scenery, no extra objects.

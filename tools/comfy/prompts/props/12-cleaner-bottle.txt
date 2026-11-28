@@ -1,0 +1,5 @@
+Object-only job: no style reference image is passed, the style rules live in 00-style.txt.
+
+Object: a small plastic bottle of TOILET CLEANER shown flat from the front: a squat flat emerald-green bottle with a short narrow white neck and a sky-blue screw cap, a simple cream-white rectangular label with a single dark green droplet symbol and NO letters, a slightly darker green shade along one side. Squat cartoon proportions, no perspective, no 3D depth, no spray, no bubbles.
+
+Uniform thick black outlines, flat cel colors with at most one hard-edged darker shade per color, no gradients, no glossy highlights, no photorealism. The WHOLE bottle is fully visible and centered in the image with generous white margin on all sides, pure white background, no shadow, no ground line, no text, no watermark, no scenery, no extra objects.

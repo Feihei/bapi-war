@@ -46,12 +46,14 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
         this.groundOneWayTime = -Infinity;
         this.invincibleUntil = 0;
         this.isDead = false;
+        this.isHurt = false;
+        this.shootUntil = 0;
 
         this._syncWeaponRegistry();
     }
 
     update(intent, delta, time) {
-        if (this.isDead) return;
+        if (this.isDead || this.isHurt) return;
 
         const cfg = BW.CONFIG.player;
         const body = this.body;
@@ -176,32 +178,75 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
             return;
         }
 
+        // 起跳/下落用 H3 抽出的两张空中帧；缺表时回退原静态帧
         if (!onGround) {
-            this.anims.stop();
-            this.setTexture('player-poses');
-            this.setFrame(0);
+            if (this.scene.textures.exists('player-jump')) {
+                this.anims.stop();
+                this.setTexture('player-jump');
+                this.setFrame(this.body.velocity.y < 0 ? 0 : 1);
+            } else {
+                this._staticPose(0);
+            }
             return;
         }
         if (this.aim === 'sit') {
-            this.anims.stop();
-            this.setTexture('player-poses');
-            this.setFrame(2);
+            this._staticPose(2);
             return;
         }
         if (this.aim === 'up' && !walking) {
-            this.anims.stop();
-            this.setTexture('player-poses');
-            this.setFrame(1);
+            this._staticPose(1);
             return;
         }
+        if (this._playTimed('player-shoot', this.shootUntil, now)) return;
         if (!walking) {
-            this.anims.stop();
-            this.setTexture('player-poses');
-            this.setFrame(0);
+            if (this.scene.anims.exists('player-idle')) {
+                if (this.anims.getName() !== 'player-idle' || !this.anims.isPlaying) {
+                    this.play('player-idle', true);
+                }
+            } else {
+                this._staticPose(0);
+            }
             return;
         }
         if (this.anims.getName() !== 'player-walk' || !this.anims.isPlaying) {
             this.play('player-walk', true);
+        }
+    }
+
+    _staticPose(frame) {
+        this.anims.stop();
+        this.setTexture('player-poses');
+        this.setFrame(frame);
+    }
+
+    _playTimed(key, until, now) {
+        if (now >= until || !this.scene.anims.exists(key)) return false;
+        if (this.anims.getName() !== key || !this.anims.isPlaying) {
+            this.play(key, true);
+        }
+        return true;
+    }
+
+    // 受击 / 倒地：一碰即死的演出，由 GameScene 控制切换与复生时机
+    playHurt() {
+        this.isHurt = true;
+        this.setVelocity(0, 0);
+        if (this.scene.anims.exists('player-hurt')) {
+            this.play('player-hurt', true);
+        } else {
+            this._staticPose(0);
+        }
+    }
+
+    playDeath() {
+        this.isDead = true;
+        this.isHurt = false;
+        this.setVelocity(0, 0);
+        if (this.body) this.body.enable = false;
+        if (this.scene.anims.exists('player-death')) {
+            this.play('player-death', true);
+        } else {
+            this._staticPose(0);
         }
     }
 
@@ -266,6 +311,7 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
             }
         );
         BW.SoundMgr.play('fire');
+        this.shootUntil = this.scene.time.now + 120;
 
         this._consumeAmmo();
     }
@@ -382,6 +428,9 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
 
     respawn(x, y, time) {
         this.isDead = false;
+        this.isHurt = false;
+        this.shootUntil = 0;
+        if (!this.body.enable) this.body.enable = true;
         this.body.reset(x, y);
         this.setPosition(x, y);
         this.setVelocity(0, 0);

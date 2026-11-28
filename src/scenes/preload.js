@@ -38,10 +38,65 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
             frameHeight: 256
         });
 
+        // 主角动作帧（Pika H3 首尾帧视频抽帧，256×256 透明底、脚底基线 y=250）
+        const playerActions = [
+            ['player-idle', 'player-idle-2-sheet.png'],
+            ['player-jump', 'player-jump-2-sheet.png'],
+            ['player-shoot', 'player-shoot-2-sheet.png'],
+            ['player-hurt', 'player-hurt-2-sheet.png'],
+            ['player-death', 'player-death-3-sheet.png']
+        ];
+        playerActions.forEach(([key, file]) => {
+            this.load.spritesheet(key, `assets/sprites/player/${file}`, {
+                frameWidth: 256,
+                frameHeight: 256
+            });
+        });
+
         // 便便弹 5 帧（128×128）
         this.load.spritesheet('bullet', 'assets/sprites/bullets/bullet-loop-sheet.png', {
             frameWidth: 128,
             frameHeight: 128
+        });
+
+        // 视差背景整幅图（2592×1072 不透明；区间 / 视差速度 / 纵向偏移见 level1.json 的 backdrop）
+        this.load.image('bg-site-far', 'assets/bg/site/site-far-v3.png');
+        this.load.image('bg-site-mid', 'assets/bg/site/site-mid-v3.png');
+        this.load.image('bg-structure-mid', 'assets/bg/structure/structure-mid-v3.png');
+        this.load.image('bg-top-mid', 'assets/bg/top/top-mid-v4.png');
+
+        // 敌人与道具正式美术（256×256 透明底、脚底基线 y=250；道具沿用占位贴图的原始帧尺寸）
+        const enemyArt = [
+            ['enemy-debt-collector', 'debt-collector'],
+            ['enemy-delivery-rider', 'delivery-rider'],
+            ['enemy-cleaner-lady', 'cleaner-lady'],
+            ['enemy-guard', 'guard'],
+            ['enemy-stray-dog', 'stray-dog'],
+            ['enemy-architect', 'architect'],
+            ['enemy-pigeon', 'pigeon']
+        ];
+        // 近战敌人有 3 帧动画表（0 idle / 1 walk / 2 attack，帧表由 make_enemy_sheets.ps1 生成）
+        const enemySheets = ['debt-collector', 'guard', 'stray-dog'];
+        enemyArt.forEach(([key, file]) => {
+            if (enemySheets.indexOf(file) >= 0) {
+                this.load.spritesheet(key, `assets/sprites/enemies/${file}-sheet.png`, {
+                    frameWidth: 256,
+                    frameHeight: 256
+                });
+            } else {
+                this.load.image(key, `assets/sprites/enemies/${file}.png`);
+            }
+        });
+
+        const propArt = [
+            ['enemy-mop', 'enemy-mop'],
+            ['tsquare', 'tsquare'],
+            ['crate', 'crate'],
+            ['chest', 'chest'],
+            ['cleaner-bottle', 'cleaner-bottle']
+        ];
+        propArt.forEach(([key, file]) => {
+            this.load.image(key, `assets/sprites/props/${file}.png`);
         });
 
         // 关卡与数值配置
@@ -82,12 +137,50 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
             repeat: 0
         });
 
+        // H3 动作表缺图时跳过，逻辑层会回退到 player-poses 静态帧
+        const mkAnim = (key, texture, start, end, fps, repeat) => {
+            if (!this.textures.exists(texture) || this.anims.exists(key)) return;
+            this.anims.create({
+                key,
+                frames: this.anims.generateFrameNumbers(texture, { start, end }),
+                frameRate: fps,
+                repeat
+            });
+        };
+        mkAnim('player-idle', 'player-idle', 0, 1, BW.CONFIG.animation.idleFps, -1);
+        mkAnim('player-jump', 'player-jump', 0, 1, BW.CONFIG.animation.jumpFps, 0);
+        mkAnim('player-shoot', 'player-shoot', 0, 1, BW.CONFIG.animation.shootFps, 0);
+        mkAnim('player-hurt', 'player-hurt', 0, 1, BW.CONFIG.animation.hurtFps, 0);
+        mkAnim('player-death', 'player-death', 0, 2, BW.CONFIG.animation.deathFps, 0);
+
+        // 近战敌人：走 = 迈步帧 ↔ 站立帧循环；攻击 = 攻击帧（帧表缺图时自动跳过）
+        ['debt-collector', 'guard', 'stray-dog'].forEach((name) => {
+            const key = 'enemy-' + name;
+            if (!this.textures.exists(key)) return;
+            this.anims.create({
+                key: key + '-walk',
+                frames: [{ key: key, frame: 1 }, { key: key, frame: 0 }],
+                frameRate: BW.CONFIG.animation.enemyWalkFps,
+                repeat: -1
+            });
+            this.anims.create({
+                key: key + '-attack',
+                frames: [{ key: key, frame: 2 }],
+                frameRate: 1,
+                repeat: -1
+            });
+        });
+
         this.scene.start('TitleScene');
     }
 
     // 敌人 / 道具正式美术未产出前，用程序化贴图占位（后续直接替换 textureKey 即可）
     _createPlaceholderTextures() {
         const g = this.make.graphics({ x: 0, y: 0, add: false });
+        // 正式美术已加载时跳过对应占位贴图（贴图 key 由 load.image 优先占用）
+        const put = (key, w, h) => {
+            if (!this.textures.exists(key)) g.generateTexture(key, w, h);
+        };
 
         // 追债人：红夹克 + 金链 + 催款单，96×116，脚底对齐
         g.fillStyle(0x1f2937, 1);
@@ -124,7 +217,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         g.lineBetween(70, 73, 84, 73);
         g.lineBetween(70, 80, 80, 80);
 
-        g.generateTexture('enemy-debt-collector', 96, 116);
+        put('enemy-debt-collector', 96, 116);
         g.clear();
 
         // 外卖骑手：黄头盔 + 橙色保温箱 + 车轮
@@ -152,7 +245,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         g.fillStyle(0x1d4ed8, 1);
         g.fillRect(26, 88, 14, 18);
         g.fillRect(40, 88, 14, 18);
-        g.generateTexture('enemy-delivery-rider', 96, 122);
+        put('enemy-delivery-rider', 96, 122);
         g.clear();
 
         // 保洁大妈：绿围裙 + 灰发髻 + 拖把
@@ -176,7 +269,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         g.fillRect(74, 16, 6, 78);
         g.fillStyle(0xf1f5f9, 1);
         g.fillRoundedRect(66, 92, 22, 26, 4);
-        g.generateTexture('enemy-cleaner-lady', 96, 122);
+        put('enemy-cleaner-lady', 96, 122);
         g.clear();
 
         // 保安：藏青制服 + 帽子 + 防暴盾
@@ -199,7 +292,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         g.strokeRoundedRect(66, 34, 30, 66, 8);
         g.fillStyle(0xfbbf24, 1);
         g.fillCircle(81, 68, 7);
-        g.generateTexture('enemy-guard', 102, 122);
+        put('enemy-guard', 102, 122);
         g.clear();
 
         // 流浪狗：低矮四条腿
@@ -215,7 +308,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         g.fillRect(64, 40, 8, 14);
         g.fillStyle(0x92400e, 1);
         g.fillRect(10, 18, 12, 6);
-        g.generateTexture('enemy-stray-dog', 110, 56);
+        put('enemy-stray-dog', 110, 56);
         g.clear();
 
         // 鸽子群：灰白身体 + 翅膀
@@ -228,7 +321,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         g.fillEllipse(40, 24, 40, 16);
         g.fillStyle(0x111827, 1);
         g.fillCircle(82, 27, 3);
-        g.generateTexture('enemy-pigeon', 100, 64);
+        put('enemy-pigeon', 100, 64);
         g.clear();
 
         // 建筑设计师：蓝马甲 + 夹图纸 + 手持丁字尺
@@ -251,7 +344,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         g.fillStyle(0xe2e8f0, 1);
         g.fillRect(62, 60, 34, 6);
         g.fillRect(74, 60, 6, 26);
-        g.generateTexture('enemy-architect', 96, 116);
+        put('enemy-architect', 96, 116);
         g.clear();
 
         // 丁字尺投掷物（128×128，投掷时旋转）
@@ -261,7 +354,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         g.lineStyle(3, 0x64748b, 1);
         g.strokeRoundedRect(20, 52, 88, 16, 4);
         g.strokeRoundedRect(56, 68, 16, 44, 4);
-        g.generateTexture('tsquare', 128, 128);
+        put('tsquare', 128, 128);
         g.clear();
 
         // 拖把（保洁大妈投掷物）
@@ -269,7 +362,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         g.fillRect(12, 2, 5, 24);
         g.fillStyle(0xf1f5f9, 1);
         g.fillRoundedRect(2, 22, 26, 16, 4);
-        g.generateTexture('enemy-mop', 30, 40);
+        put('enemy-mop', 30, 40);
         g.clear();
 
         // 洁厕灵瓶
@@ -281,7 +374,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         g.fillRect(12, 4, 8, 9);
         g.fillStyle(0x0ea5e9, 1);
         g.fillRect(10, 0, 12, 5);
-        g.generateTexture('cleaner-bottle', 32, 44);
+        put('cleaner-bottle', 32, 44);
         g.clear();
 
         // 普通木箱
@@ -292,7 +385,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         g.lineStyle(4, 0xa16207, 1);
         g.lineBetween(4, 4, 60, 60);
         g.lineBetween(60, 4, 4, 60);
-        g.generateTexture('crate', 64, 64);
+        put('crate', 64, 64);
         g.clear();
 
         // 特殊宝箱：金色 + 锁
@@ -306,7 +399,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         g.fillCircle(32, 36, 4);
         g.lineStyle(3, 0xfde68a, 1);
         g.strokeRoundedRect(2, 10, 60, 52, 6);
-        g.generateTexture('chest', 64, 64);
+        put('chest', 64, 64);
         g.clear();
 
         // 掉落物图标（10 种：红/蓝/绿/金便、巴豆汽水、开塞露、洁厕灵补给）

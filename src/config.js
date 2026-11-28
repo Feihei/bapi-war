@@ -29,7 +29,10 @@ BW.CONFIG = {
         jumpCutFactor: 0.45,
         maxLives: 3,
         respawnInvincibleMs: 1500,
-        dropThroughMs: 250
+        dropThroughMs: 250,
+        // 受击→倒地→复生的演出时长（覆盖一碰即死的反馈窗口）
+        hitAnimMs: 170,
+        deathAnimMs: 320
     },
 
     // 子弹表现（5.1：发射帧 0 → 飞行帧 1 → 炸开帧 2~4）
@@ -60,7 +63,11 @@ BW.CONFIG = {
         walkFps: 12,
         idleFps: 6,
         jumpFps: 8,
-        shootFps: 12
+        shootFps: 12,
+        hurtFps: 8,
+        deathFps: 10,
+        // 敌人走动画只有「迈步 + 站立」两帧交替，太快会抽帧，压到 7
+        enemyWalkFps: 7
     },
 
     // 敌人通用表现参数（单体数值来自 src/data/enemies.json）

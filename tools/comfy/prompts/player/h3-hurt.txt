@@ -1,0 +1,7 @@
+integrated_multimodal_description: [Shot 1] A 2D hand-drawn cartoon side view of the fat man in a mustard-yellow trench coat, round glasses, cream t-shirt over a big belly, dark brown trousers and black sneakers, holding a toilet plunger with a light-brown wooden handle and dark red rubber cup, on a pure white background. The camera is completely static: no zoom, no pan, no shake, no perspective change. He stays at the same scale, facing right, whole body fully visible with white space below the shoes.
+
+Start from the exact standing pose of Picture 1. He gets a sudden light bump and FLINCHES: torso jerks backward about 20 pixels, shoulders hunch up, glasses slide down his nose, mouth opens in surprise, knees bend slightly, plunger tilts back, then he immediately recovers to exactly Picture 1. Keep both feet on the floor throughout, no fall, no jump, no horizontal drift. Keep the exact same character design, colours, proportions and line style as Picture 1 in every frame. Picture 2 is identical to Picture 1. The clip begins exactly on Picture 1 and ends exactly on Picture 2. No scenery, no ground shadow, no extra characters, no text, no watermark.
+
+overall_soundscape: quiet studio room tone with one soft bump.
+
+non_diegetic_music: none.

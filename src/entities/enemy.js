@@ -61,6 +61,7 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         }
 
         this._applyBaseTint();
+        this._syncAnim();
     }
 
     update(time, delta) {
@@ -133,6 +134,25 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.body.setVelocityX(0);
         if (state !== 'hurt') {
             this._applyBaseTint();
+        }
+        this._syncAnim();
+    }
+
+    /*
+     * 3 帧动画表：0 idle / 1 walk / 2 attack（见 tools/comfy/make_enemy_sheets.ps1）。
+     * 没有动画表的敌人（远程 / 飞行）静默跳过，保持单帧贴图。
+     */
+    _syncAnim() {
+        const key = this.def.textureKey;
+        if (!key || !this.scene.anims.exists(key + '-walk')) return;
+
+        if (this.state === 'attack') {
+            this.anims.play(key + '-attack', true);
+        } else if (this.state === 'idle') {
+            this.anims.play(key + '-walk', true);
+        } else {
+            this.anims.stop();
+            this.setFrame(0);
         }
     }
 
@@ -298,6 +318,7 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.isDying = true;
         this.state = 'death';
         this.setTintFill(0xffffff);
+        if (this.anims) this.anims.stop();
 
         if (this.body) {
             this.body.enable = false;

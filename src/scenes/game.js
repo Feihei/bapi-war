@@ -85,6 +85,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
         this.cameras.main.fadeIn(260, 0, 0, 0);
         this.events.once('shutdown', () => {
+            BW.Backdrop.teardown();
             this.scene.stop('HudScene');
         });
     }
@@ -99,33 +100,25 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this._updateCheckpoint();
         this._updateSpawnGroups();
         this._updateBossHint();
+        BW.Backdrop.update(this.player.x);
     }
 
     _createBackdrop() {
         const cam = this.cameras.main;
 
-        // 固定天空
+        // 固定天空底色（背景图缺失或未覆盖时的兜底）
         const sky = this.add.graphics().setScrollFactor(0).setDepth(-100);
         sky.fillGradientStyle(0x0e1626, 0x1c2a3d, 0x090e16, 0x121a26, 1);
         sky.fillRect(0, 0, cam.width, cam.height);
 
-        // 远景楼群（视差 0.3）
-        const g = this.add.graphics().setScrollFactor(0.3).setDepth(-60);
-        const base = this.level.groundY - 8;
-        const colors = [0x162132, 0x1a2739, 0x131e2c];
-        for (let i = 0; i < 120; i++) {
-            const x = i * 130 + (i * 47) % 70;
-            const w = 80 + (i * 37) % 100;
-            const h = 120 + (i * 61) % 240;
-            g.fillStyle(colors[i % colors.length], 1);
-            g.fillRect(x, base - h, w, h);
-        }
+        // 分段视差背景图：区间 / 速度 / 偏移全部来自 level.backdrop
+        BW.Backdrop.setup(this, this.level.backdrop);
 
         // 分段标识
         const zones = [
-            { x: 80, label: 'S1 城中村街道' },
-            { x: 3280, label: 'S2 菜市场屋顶' },
-            { x: 6480, label: 'S3 公厕广场' }
+            { x: 80, label: 'S1 工地围挡与材料堆场' },
+            { x: 3280, label: 'S2 烂尾楼结构层' },
+            { x: 6480, label: 'S3 塔吊顶层 Boss 场' }
         ];
         zones.forEach((zone) => {
             this.add.text(zone.x, 200, zone.label, {
@@ -152,12 +145,22 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this.solidGroup = this.physics.add.staticGroup();
         this.oneWayGroup = this.physics.add.staticGroup();
 
+        // 配色与三段背景图的地表材质对应：S1 夯土 / S2 楼板 / S3 顶层屋面
         const palette = {
-            street: { body: 0x39424f, top: 0x5a6676 },
-            roof: { body: 0x453729, top: 0x7b6146 },
-            plaza: { body: 0x35454c, top: 0x5f7d88 },
-            oneWay: { body: 0x6d5539, top: 0x9c7c53 }
+            street: { body: 0x4b3826, top: 0x9a7449 },
+            roof: { body: 0x8a7c67, top: 0xdcd0ae },
+            plaza: { body: 0x9a8a6a, top: 0xe3d6b4 },
+            oneWay: { body: 0x86643a, top: 0xc9a468 }
         };
+
+        // 地表以下的暗色垫层：临边缺口处露出，读作深渊而不是背景图的地面
+        this.add.rectangle(
+            this.level.worldWidth / 2,
+            this.level.groundY + 120,
+            this.level.worldWidth,
+            240,
+            0x14100c
+        ).setDepth(4);
 
         this.level.platforms.forEach((p) => {
             const cx = p.x + p.width / 2;
@@ -427,12 +430,18 @@ BW.GameScene = class GameScene extends Phaser.Scene {
     }
 
     _onPlayerHit() {
-        if (this.isEnding || this.pendingRespawn || this.player.isDead) return;
+        if (this.isEnding || this.pendingRespawn || this.player.isDead || this.player.isHurt) return;
         if (this.time.now < this.player.invincibleUntil) return;
 
-        this.player.isDead = true;
-        this.player.setVelocity(0, 0);
-        this._loseLife();
+        const cfg = BW.CONFIG.player;
+        // 一碰即死，但先播受击帧再倒地，让反馈看得见
+        this.player.invincibleUntil = this.time.now + cfg.hitAnimMs + cfg.deathAnimMs;
+        this.player.playHurt();
+        this.time.delayedCall(cfg.hitAnimMs, () => {
+            if (this.isEnding || this.pendingRespawn) return;
+            this.player.playDeath();
+            this._loseLife();
+        });
     }
 
     _onBulletHitEnemy(bullet, enemy) {
@@ -697,7 +706,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
     }
 
     onPlayerFall() {
-        this.player.isDead = true;
+        this.player.playDeath();
         this._loseLife();
     }
 
@@ -717,7 +726,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         }
 
         this.pendingRespawn = true;
-        this.time.delayedCall(BW.CONFIG.enemy.respawnDelayMs, () => {
+        this.time.delayedCall(BW.CONFIG.player.deathAnimMs, () => {
             this.pendingRespawn = false;
             if (this.isEnding) return;
 
