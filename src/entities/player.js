@@ -90,12 +90,15 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
         const cfg = BW.CONFIG.player;
         const body = this.body;
 
+        // 坐地时用挪屁股速度，与 4 帧屈膝循环的节奏匹配
+        const onGround = body.blocked.down || body.touching.down;
+        const speed = cfg.moveSpeed * (this.aim === 'sit' && onGround ? cfg.sitMoveScale : 1);
         let targetVx = 0;
         if (intent.left && !intent.right) {
-            targetVx = -cfg.moveSpeed;
+            targetVx = -speed;
             this.facing = -1;
         } else if (intent.right && !intent.left) {
-            targetVx = cfg.moveSpeed;
+            targetVx = speed;
             this.facing = 1;
         }
         this.setFlipX(this.facing < 0);
@@ -190,7 +193,14 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
             return;
         }
         if (this.aim === 'sit') {
-            this._staticPose(2);
+            // 坐地移动播交替屈膝挪屁股循环，静止回坐姿静态帧
+            if (walking && this.scene.anims.exists('player-sit-scoot')) {
+                if (this.anims.getName() !== 'player-sit-scoot' || !this.anims.isPlaying) {
+                    this.play('player-sit-scoot', true);
+                }
+            } else {
+                this._staticPose(2);
+            }
             return;
         }
         if (this.aim === 'up' && !walking) {

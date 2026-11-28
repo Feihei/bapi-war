@@ -21,6 +21,8 @@ BW.CONFIG = {
         bodyWidth: 110,        // 源像素碰撞箱，按缩放后约 66px
         bodyHeight: 230,       // 缩放后约 138px
         moveSpeed: 260,
+        // 坐地挪屁股比站立慢，配合 4 帧交替屈膝循环
+        sitMoveScale: 0.6,
         accel: 1800,
         decel: 2400,
         jumpVelocity: -700,
@@ -66,6 +68,7 @@ BW.CONFIG = {
         shootFps: 12,
         hurtFps: 8,
         deathFps: 10,
+        sitScootFps: 8,
         // 敌人走动画只有「迈步 + 站立」两帧交替，太快会抽帧，压到 7
         enemyWalkFps: 7
     },
