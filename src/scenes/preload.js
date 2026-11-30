@@ -2,6 +2,19 @@
  * Preload：加载图片 / 精灵表 / JSON / 音频，显示进度条。
  * 数据文件统一挂到 BW.DATA，供逻辑层读取。
  */
+
+// 敌人动作表：[textureKey, 文件名, 走路帧数, 攻击帧数, 走路 fps, 攻击 fps]
+// 站立图由 make_sprites.ps1 生成；动作表由 build_anim_sheet.ps1 从 Pika H3 视频抽帧生成
+const ENEMY_ART = [
+    ['enemy-debt-collector', 'debt-collector', 8, 6, 8, 10],
+    ['enemy-delivery-rider', 'delivery-rider', 8, 6, 8, 10],
+    ['enemy-cleaner-lady', 'cleaner-lady', 8, 6, 8, 10],
+    ['enemy-guard', 'guard', 8, 6, 8, 10],
+    ['enemy-architect', 'architect', 8, 6, 8, 10],
+    ['enemy-stray-dog', 'stray-dog', 6, 6, 12, 12],
+    ['enemy-pigeon', 'pigeon', 6, 6, 10, 12]
+];
+
 BW.PreloadScene = class PreloadScene extends Phaser.Scene {
     constructor() {
         super('PreloadScene');
@@ -67,26 +80,17 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         this.load.image('bg-top-mid', 'assets/bg/top/top-mid-v4.png');
 
         // 敌人与道具正式美术（256×256 透明底、脚底基线 y=250；道具沿用占位贴图的原始帧尺寸）
-        const enemyArt = [
-            ['enemy-debt-collector', 'debt-collector'],
-            ['enemy-delivery-rider', 'delivery-rider'],
-            ['enemy-cleaner-lady', 'cleaner-lady'],
-            ['enemy-guard', 'guard'],
-            ['enemy-stray-dog', 'stray-dog'],
-            ['enemy-architect', 'architect'],
-            ['enemy-pigeon', 'pigeon']
-        ];
-        // 近战敌人有 3 帧动画表（0 idle / 1 walk / 2 attack，帧表由 make_enemy_sheets.ps1 生成）
-        const enemySheets = ['debt-collector', 'guard', 'stray-dog'];
-        enemyArt.forEach(([key, file]) => {
-            if (enemySheets.indexOf(file) >= 0) {
-                this.load.spritesheet(key, `assets/sprites/enemies/${file}-sheet.png`, {
-                    frameWidth: 256,
-                    frameHeight: 256
-                });
-            } else {
-                this.load.image(key, `assets/sprites/enemies/${file}.png`);
-            }
+        // 敌人：站立图 + 走路 / 攻击两张 H3 视频抽帧动作表
+        ENEMY_ART.forEach(([key, file, walkCount, attackCount]) => {
+            this.load.image(key, `assets/sprites/enemies/${file}-idle.png`);
+            this.load.spritesheet(key + '-walk-sheet', `assets/sprites/enemies/${file}-walk-${walkCount}-sheet.png`, {
+                frameWidth: 256,
+                frameHeight: 256
+            });
+            this.load.spritesheet(key + '-attack-sheet', `assets/sprites/enemies/${file}-attack-${attackCount}-sheet.png`, {
+                frameWidth: 256,
+                frameHeight: 256
+            });
         });
 
         const propArt = [
@@ -155,20 +159,18 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         mkAnim('player-death', 'player-death', 0, 2, BW.CONFIG.animation.deathFps, 0);
         mkAnim('player-sit-scoot', 'player-sit-scoot', 0, 3, BW.CONFIG.animation.sitScootFps, -1);
 
-        // 近战敌人：走 = 迈步帧 ↔ 站立帧循环；攻击 = 攻击帧（帧表缺图时自动跳过）
-        ['debt-collector', 'guard', 'stray-dog'].forEach((name) => {
-            const key = 'enemy-' + name;
-            if (!this.textures.exists(key)) return;
+        // 敌人动作：走路 / 攻击均为 H3 视频抽帧循环（同一主图、同一缩放比例）
+        ENEMY_ART.forEach(([key, file, walkCount, attackCount, walkFps, attackFps]) => {
             this.anims.create({
                 key: key + '-walk',
-                frames: [{ key: key, frame: 1 }, { key: key, frame: 0 }],
-                frameRate: BW.CONFIG.animation.enemyWalkFps,
+                frames: this.anims.generateFrameNumbers(key + '-walk-sheet', { start: 0, end: walkCount - 1 }),
+                frameRate: walkFps,
                 repeat: -1
             });
             this.anims.create({
                 key: key + '-attack',
-                frames: [{ key: key, frame: 2 }],
-                frameRate: 1,
+                frames: this.anims.generateFrameNumbers(key + '-attack-sheet', { start: 0, end: attackCount - 1 }),
+                frameRate: attackFps,
                 repeat: -1
             });
         });

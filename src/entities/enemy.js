@@ -139,8 +139,9 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
     }
 
     /*
-     * 3 帧动画表：0 idle / 1 walk / 2 attack（见 tools/comfy/make_enemy_sheets.ps1）。
-     * 没有动画表的敌人（远程 / 飞行）静默跳过，保持单帧贴图。
+     * 敌人动作表：'<textureKey>-walk' / '<textureKey>-attack'（见 preload.js 的 ENEMY_ART，
+     * 帧由 tools/comfy/build_anim_sheet.ps1 从 Pika H3 视频抽帧生成）。
+     * 没有动画表的敌人静默跳过，保持单帧贴图。
      */
     _syncAnim() {
         const key = this.def.textureKey;
@@ -151,7 +152,9 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         } else if (this.state === 'idle') {
             this.anims.play(key + '-walk', true);
         } else {
+            // 动画表与站立贴图是两张图，停止后必须切回站立贴图
             this.anims.stop();
+            this.setTexture(key);
             this.setFrame(0);
         }
     }
