@@ -127,9 +127,11 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
 
         this._createPlaceholderTextures();
 
+        // 跑步循环：源视频前 6 帧是同一姿势的静止段（逐帧差分几乎为 0），
+        // 直接 0~11 循环会让角色每轮有一半时间“定住”，因此只取 6~11 的运动帧。
         this.anims.create({
             key: 'player-walk',
-            frames: this.anims.generateFrameNumbers('player', { start: 0, end: 11 }),
+            frames: this.anims.generateFrameNumbers('player', { start: 6, end: 11 }),
             frameRate: BW.CONFIG.animation.walkFps,
             repeat: -1
         });
