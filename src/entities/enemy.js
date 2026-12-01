@@ -37,6 +37,8 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.dotUntil = 0;
         this.dotNextTick = 0;
         this.dotPerTick = 0;
+        // 翻越障碍冷却（见 _tryHop）
+        this.hopReadyAt = 0;
 
         scene.add.existing(this);
         scene.physics.add.existing(this);
@@ -200,9 +202,24 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
             (this.facing < 0 && this.body.blocked.left) ||
             (this.facing > 0 && this.body.blocked.right);
 
-        if (hitPatrolBound || hitWall) {
+        if (hitPatrolBound) {
             this._turn();
+        } else if (hitWall) {
+            // 被木箱 / 宝箱等静态障碍顶住时先跳过去，跳不了再转身，避免贴墙来回卡死
+            if (!this._tryHop()) this._turn();
         }
+    }
+
+    // 巡逻 / 待机时被低矮障碍挡住：起跳翻越（木箱、宝箱高约 96px）
+    _tryHop() {
+        if (this.def.flying) return false;
+        const now = this.scene.time.now;
+        if (now < this.hopReadyAt) return false;
+        if (!(this.body.blocked.down || this.body.touching.down)) return false;
+
+        this.hopReadyAt = now + 700;
+        this.body.setVelocityY(-680);
+        return true;
     }
 
     _startAttack() {

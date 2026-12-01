@@ -123,7 +123,7 @@
                     "type": "debtCollector",
                     "x": 1250,
                     "patrolLeft": 1150,
-                    "patrolRight": 1400
+                    "patrolRight": 1330
                 }
             ]
         },
@@ -297,13 +297,13 @@
         {
             "id": "c1",
             "kind": "crate",
-            "x": 1180,
+            "x": 600,
             "y": 552
         },
         {
             "id": "c2",
             "kind": "crate",
-            "x": 1244,
+            "x": 664,
             "y": 552
         },
         {
