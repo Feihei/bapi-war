@@ -79,6 +79,8 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this._setupCollisions();
         BW.CameraMgr.setup(this, level.worldWidth, level.worldHeight);
         BW.CameraMgr.snapTo(this.player);
+        // 物理 postUpdate 之后再钳制玩家，避免贴边抖动
+        this.events.on(Phaser.Scenes.Events.POST_UPDATE, this._clampPlayerToView, this);
 
         this._setupDebugToggle();
         this.scene.launch('HudScene');
@@ -101,6 +103,21 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this._updateSpawnGroups();
         this._updateBossHint();
         BW.Backdrop.update(this.player.x);
+    }
+
+    // 镜头不回头，玩家也不允许倒退出当前画面。
+    // 放在 POST_UPDATE（物理 postUpdate 之后）执行：此时精灵位置已定稿且不再被逐帧位移覆盖，
+    // 否则会与物理位移互相拉扯，表现为贴边抖动。
+    _clampPlayerToView() {
+        const body = this.player.body;
+        if (!body) return;
+
+        const minX = this.cameras.main.scrollX + body.halfWidth + 2;
+        if (this.player.x < minX) {
+            this.player.setX(minX);
+            body.updateFromGameObject();
+            if (body.velocity.x < 0) body.velocity.x = 0;
+        }
     }
 
     _createBackdrop() {
