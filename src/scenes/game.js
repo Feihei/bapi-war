@@ -24,6 +24,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this.destroyedChests = new Set();
         this.pools = [];
         this.bossHintShown = false;
+        this.bossDefeated = false;
 
         this.registry.set('lives', BW.CONFIG.player.maxLives);
         this.registry.set('score', 0);
@@ -76,6 +77,14 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this.movingGroup = this.physics.add.staticGroup();
         // 危险物：吊钩 / 扫描线 / 钢筋 / 水波统一放这里，碰到即死
         this.hazardGroup = this.physics.add.group({ allowGravity: false, immovable: true });
+        // Boss 招式生成的临时危险物（钢筋 / 集装箱 / 水柱 / 水波），逐帧跑自己的 motion
+        this.bossHazardGroup = this.physics.add.group({
+            allowGravity: false,
+            immovable: true,
+            runChildUpdate: true
+        });
+        // 塔身基座：Boss 的弱点靶子，只吃子弹，不参与接触判定
+        this.bossBaseGroup = this.physics.add.staticGroup();
 
         this.player = new BW.Player(
             this,
@@ -86,6 +95,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
         this._initSpawnGroups();
         this._createCrates();
+        this._createBoss();
         this._setupCollisions();
         BW.CameraMgr.setup(this, level.worldWidth, level.worldHeight);
         BW.CameraMgr.snapTo(this.player);
@@ -241,6 +251,17 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             body.updateFromGameObject();
             if (body.velocity.x < 0) body.velocity.x = 0;
         }
+
+        // Boss 场右边界：开战后不许跑出场地
+        const arena = this.bossArena;
+        if (arena && this.boss && this.boss.engaged) {
+            const maxX = arena.right - body.halfWidth - 8;
+            if (this.player.x > maxX) {
+                this.player.setX(maxX);
+                body.updateFromGameObject();
+                if (body.velocity.x > 0) body.velocity.x = 0;
+            }
+        }
     }
 
     _createBackdrop() {
@@ -394,7 +415,12 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
     // 重生：清空场上敌人与敌方投掷物，按检查点重置本段刷兵
     _resetEnemies() {
-        this.enemyGroup.clear(true, true);
+        // Boss 不销毁，重打时只重置状态
+        this.enemyGroup.getChildren().slice().forEach((enemy) => {
+            if (enemy !== this.boss) enemy.destroy();
+        });
+        if (this.boss) this.boss.resetFight();
+        this.clearBossHazards();
         this.enemyBulletGroup.clear(true, true);
         this.boomerangGroup.clear(true, true);
         this.bottleGroup.clear(true, true);
@@ -423,6 +449,141 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             // 电梯 / 吊钩这类需要逐帧驱动的机关，统一交给场景 tick
             if (actor && typeof actor.tick === 'function') this.mechanismActors.push(actor);
         });
+    }
+
+    // ---------- Boss（策划案 7.4） ----------
+
+    _createBoss() {
+        const cfg = this.level.boss;
+        if (!cfg) return;
+
+        const Cls = BW.EnemyTypes.get(cfg.type);
+        if (!Cls) {
+            console.warn('[Boss] 未注册的 Boss 类型: ' + cfg.type);
+            return;
+        }
+
+        this.bossArena = { left: cfg.arenaLeft, right: cfg.arenaRight };
+        this.boss = new Cls(this, cfg.x, this.level.topFloorY - 180, { type: cfg.type });
+        this.enemyGroup.add(this.boss);
+
+        // 入组后重设一遍：Arcade Group 的默认值会覆盖构造期设置，Boss 会掉到地面上
+        this.boss.body.setAllowGravity(false);
+        this.boss.body.setImmovable(true);
+        this.boss.body.setVelocity(0, 0);
+        this.boss.y = this.boss.hoverY;
+        this.boss.body.updateFromGameObject();
+
+        this._createCrane(cfg);
+
+        // 弱点基座：P1/P2 命中 ×1.5；P3 落地后失效
+        this.bossBase = this.add.image(cfg.arenaLeft + 120, this.level.topFloorY - 70, 'boss-base')
+            .setDepth(10);
+        this.bossBaseGroup.add(this.bossBase);
+        this.bossBase.weakMultiplier = 1.5;
+    }
+
+    // 塔吊塔身与起重臂：纯装饰，P3 落地时随剧情「倒向背景」
+    _createCrane(cfg) {
+        const floor = this.level.topFloorY;
+        const towerX = cfg.arenaLeft + 120;
+        const g = this.add.graphics().setDepth(8);
+
+        g.fillStyle(0x1f2937, 1);
+        g.fillRect(towerX - 18, 180, 36, floor - 180);
+        g.fillStyle(0x334155, 1);
+        for (let y = 200; y < floor; y += 90) g.fillRect(towerX - 26, y, 52, 8);
+
+        // 起重臂 + 吊索
+        g.fillRect(towerX - 40, 160, cfg.x - towerX + 140, 16);
+        g.fillStyle(0x475569, 1);
+        g.fillRect(towerX - 40, 176, cfg.x - towerX + 140, 6);
+        g.lineStyle(3, 0x94a3b8, 1);
+        g.lineBetween(cfg.x, 182, cfg.x, floor - 460);
+
+        this.craneGfx = g;
+    }
+
+    // 生成一件 Boss 招式的危险物；带 warn 的先画落点阴影再砸下来
+    spawnBossHazard(cfg) {
+        const spawn = () => {
+            const hazard = new BW.Hazard(this, cfg.x, cfg.y, cfg);
+            this.bossHazardGroup.add(hazard);
+            hazard.applyMotion();
+            return hazard;
+        };
+
+        if (!cfg.warn) return spawn();
+
+        const warn = this.add.rectangle(
+            cfg.warn.x, cfg.warn.y, cfg.warn.width, cfg.warn.height, 0xff3b30, 0.4
+        ).setDepth(15);
+        this.tweens.add({
+            targets: warn,
+            alpha: 0.85,
+            duration: 140,
+            yoyo: true,
+            repeat: 4,
+            onComplete: () => warn.destroy()
+        });
+        this.time.delayedCall(cfg.warn.ms, spawn);
+        return null;
+    }
+
+    clearBossHazards() {
+        if (this.bossHazardGroup) this.bossHazardGroup.clear(true, true);
+    }
+
+    onBossDamaged(boss, amount, weak) {
+        if (!weak) return;
+        const popup = this.add.text(boss.x, boss.body.top - 10, '弱点 -' + Math.round(amount), {
+            fontFamily: 'Microsoft YaHei, sans-serif',
+            fontSize: '20px',
+            color: '#fde68a'
+        }).setOrigin(0.5).setDepth(40);
+
+        this.tweens.add({
+            targets: popup,
+            y: popup.y - 36,
+            alpha: 0,
+            duration: 520,
+            onComplete: () => popup.destroy()
+        });
+    }
+
+    // P3：厕所脱钩落地，塔吊倒向背景，弱点从基座换到水箱
+    onBossLanded() {
+        this.cameras.main.shake(600, 0.012);
+        if (this.bossBase) this.bossBase.weakMultiplier = 1;
+        if (this.craneGfx) {
+            this.tweens.add({ targets: this.craneGfx, alpha: 0.18, duration: 700 });
+        }
+        this._showBurst(this.boss.x, this.level.topFloorY - 40, 160, 0xe2e8f0);
+    }
+
+    onBossKilled(boss) {
+        // 胜利演出期间免疫一切伤害与重生，避免结算前又被扣命
+        this.bossDefeated = true;
+        this.addScore(boss.def.score || 3000);
+        this.cameras.main.shake(700, 0.014);
+        this.clearBossHazards();
+
+        boss.setTintFill(0xffffff);
+        this.tweens.add({
+            targets: boss,
+            alpha: 0,
+            angle: -12,
+            y: boss.y + 30,
+            duration: 900,
+            onUpdate: () => boss.body && boss.body.updateFromGameObject(),
+            onComplete: () => {
+                boss.destroy();
+                if (this.boss === boss) this.boss = null;
+            }
+        });
+
+        if (this.craneGfx) this.craneGfx.setAlpha(0.15);
+        this.time.delayedCall(1500, () => this._finish(true));
     }
 
     // 保留方法名作为统一受击入口：子弹 / 近战 / 洁厕灵爆炸共用
@@ -523,6 +684,25 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             bullet.explode();
         });
 
+        // Boss 招式危险物：碰到即死，子弹打不掉（靠走位躲）
+        this.physics.add.overlap(this.player, this.bossHazardGroup, (player, hazard) => {
+            if (hazard.active) this._onPlayerHit();
+        });
+
+        // 塔身基座：命中按 ×1.5 结算到 Boss 总血
+        this.physics.add.overlap(this.bullets, this.bossBaseGroup, (bullet, base) => {
+            if (!bullet.active || bullet._state === 'explode') return;
+            if (!this.boss || this.boss.isDying) return;
+            if (!bullet.registerHit(base)) return;
+
+            this.boss.hit(
+                bullet.weapon.damage * (base.weakMultiplier || 1),
+                bullet.x,
+                { impactY: bullet.y, source: 'bossBase' }
+            );
+            bullet.explode();
+        });
+
         const explodeBullet = (bullet) => {
             if (bullet.active) bullet.explode();
         };
@@ -597,7 +777,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
     _onPlayerHit() {
         // 转场自动行走期间不可被打断
-        if (this.isEnding || this.pendingRespawn || this.transition || this.player.isDead || this.player.isHurt) return;
+        if (this.isEnding || this.bossDefeated || this.pendingRespawn || this.transition || this.player.isDead || this.player.isHurt) return;
         if (this.time.now < this.player.invincibleUntil) return;
 
         const cfg = BW.CONFIG.player;

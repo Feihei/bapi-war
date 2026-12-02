@@ -481,6 +481,103 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
             g.clear();
         }
 
+        // Boss：塔吊吊厕所（300×340，身体 240×280，脚底对齐）
+        if (!this.textures.exists('boss-toilet')) {
+            // 水箱
+            g.fillStyle(0xdbeafe, 1);
+            g.fillRoundedRect(50, 14, 200, 92, 10);
+            g.fillStyle(0xbfdbfe, 1);
+            g.fillRoundedRect(40, 0, 220, 26, 8);
+            // 便池
+            g.fillStyle(0xf8fafc, 1);
+            g.fillRoundedRect(30, 100, 240, 150, 26);
+            g.fillStyle(0xe2e8f0, 1);
+            g.fillRoundedRect(48, 248, 204, 40, 12);
+            // 底座
+            g.fillStyle(0x94a3b8, 1);
+            g.fillRoundedRect(70, 286, 160, 50, 8);
+            // 高光与描边
+            g.lineStyle(6, 0xcbd5e1, 1);
+            g.strokeRoundedRect(30, 100, 240, 150, 26);
+            g.fillStyle(0xffffff, 0.7);
+            g.fillRoundedRect(58, 118, 40, 110, 12);
+            g.generateTexture('boss-toilet', 300, 340);
+            g.clear();
+        }
+
+        // 塔身基座（弱点靶子）
+        if (!this.textures.exists('boss-base')) {
+            g.fillStyle(0x44403c, 1);
+            g.fillRect(0, 20, 160, 120);
+            g.fillStyle(0x78716c, 1);
+            g.fillRect(0, 0, 160, 24);
+            g.fillStyle(0xfbbf24, 1);
+            for (let i = 0; i < 5; i++) g.fillRect(10 + i * 32, 96, 18, 26);
+            g.lineStyle(4, 0x1c1917, 1);
+            g.strokeRect(2, 22, 156, 116);
+            g.generateTexture('boss-base', 160, 140);
+            g.clear();
+        }
+
+        // 钢筋
+        if (!this.textures.exists('hazard-rebar')) {
+            g.fillStyle(0x94a3b8, 1);
+            g.fillRect(6, 0, 12, 96);
+            g.fillStyle(0xcbd5e1, 1);
+            g.fillRect(8, 4, 4, 88);
+            g.fillStyle(0x64748b, 1);
+            g.fillRect(2, 88, 20, 8);
+            g.generateTexture('hazard-rebar', 24, 96);
+            g.clear();
+        }
+
+        // 集装箱
+        if (!this.textures.exists('hazard-container')) {
+            g.fillStyle(0x2563eb, 1);
+            g.fillRect(0, 0, 200, 140);
+            g.fillStyle(0x1d4ed8, 1);
+            for (let x = 12; x < 200; x += 26) g.fillRect(x, 8, 10, 124);
+            g.fillStyle(0x93c5fd, 1);
+            g.fillRect(0, 0, 200, 12);
+            g.fillRect(0, 128, 200, 12);
+            g.lineStyle(6, 0x0f172a, 1);
+            g.strokeRect(3, 3, 194, 134);
+            g.generateTexture('hazard-container', 200, 140);
+            g.clear();
+        }
+
+        // 卷纸
+        if (!this.textures.exists('hazard-paper')) {
+            g.fillStyle(0xf8fafc, 1);
+            g.fillCircle(24, 24, 20);
+            g.fillStyle(0xe2e8f0, 1);
+            g.fillCircle(24, 24, 8);
+            g.fillStyle(0xf1f5f9, 1);
+            g.fillRect(24, 20, 20, 8);
+            g.generateTexture('hazard-paper', 48, 48);
+            g.clear();
+        }
+
+        // 水柱
+        if (!this.textures.exists('hazard-water')) {
+            g.fillStyle(0x38bdf8, 1);
+            g.fillCircle(14, 14, 13);
+            g.fillStyle(0x0ea5e9, 1);
+            g.fillCircle(10, 10, 6);
+            g.generateTexture('hazard-water', 28, 28);
+            g.clear();
+        }
+
+        // 贴地水波
+        if (!this.textures.exists('hazard-wave')) {
+            g.fillStyle(0x22d3ee, 1);
+            g.fillRoundedRect(0, 10, 48, 30, 14);
+            g.fillStyle(0x67e8f9, 1);
+            g.fillRoundedRect(6, 2, 18, 16, 8);
+            g.generateTexture('hazard-wave', 48, 40);
+            g.clear();
+        }
+
         g.destroy();
     }
 

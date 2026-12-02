@@ -150,6 +150,56 @@
         "contactDamage": true,
         "dropTable": null
     },
+    "toiletKing": {
+        "name": "塔吊吊厕所",
+        "archetype": "machine",
+        "textureKey": "boss-toilet",
+        "displayScale": 1,
+        "bodyWidth": 240,
+        "bodyHeight": 280,
+        "hp": 180,
+        "score": 3000,
+        "contactDamage": true,
+        "immuneSlow": true,
+        "dotFactor": 0.5,
+        "hoverY": 520,
+        "landY": 700,
+        "weak": {
+            "P1": { "kind": "base", "multiplier": 1.5 },
+            "P2": { "kind": "base", "multiplier": 1.5 },
+            "P3": { "kind": "tank", "multiplier": 1.5, "bandTop": 0, "bandBottom": 0.4 }
+        },
+        "phases": [
+            {
+                "id": "P1",
+                "untilHp": 120,
+                "attacks": [
+                    { "type": "hookSweep", "everyMs": 3000, "speed": 520 },
+                    { "type": "rebarRain", "everyMs": 4000, "count": 3, "warnMs": 800 },
+                    { "type": "containerSlam", "everyMs": 6000, "warnMs": 800 }
+                ]
+            },
+            {
+                "id": "P2",
+                "untilHp": 60,
+                "attacks": [
+                    { "type": "pendulum", "everyMs": 2500, "range": 300, "periodMs": 2400 },
+                    { "type": "rebarRain", "everyMs": 3000, "count": 3, "warnMs": 800 }
+                ]
+            },
+            {
+                "id": "P3",
+                "untilHp": 0,
+                "attacks": [
+                    { "type": "waterJet", "everyMs": 2500, "speed": 420, "spreadDeg": 20 },
+                    { "type": "groundWave", "everyMs": 3000, "speed": 300 },
+                    { "type": "charge", "everyMs": 5000, "warnMs": 800, "speed": 720 },
+                    { "type": "paperRain", "everyMs": 3500, "count": 3, "warnMs": 800 }
+                ]
+            }
+        ],
+        "dropTable": null
+    },
     "eliteDropTable": [
         { "type": "red", "weight": 25 },
         { "type": "blue", "weight": 25 },

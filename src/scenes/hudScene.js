@@ -56,6 +56,19 @@ BW.HudScene = class HudScene extends Phaser.Scene {
             color: '#64748b'
         }).setOrigin(0, 1);
 
+        // Boss 血条（顶部居中，交战前隐藏）
+        this.bossBarBg = this.add.rectangle(this.scale.width / 2, 44, 640, 24, 0x0f172a, 0.86)
+            .setStrokeStyle(2, 0x475569)
+            .setVisible(false);
+        this.bossBarFill = this.add.rectangle(this.scale.width / 2 - 318, 44, 636, 18, 0xef4444)
+            .setOrigin(0, 0.5)
+            .setVisible(false);
+        this.bossName = this.add.text(this.scale.width / 2, 12, '', {
+            fontFamily: 'Microsoft YaHei, Segoe UI, sans-serif',
+            fontSize: '18px',
+            color: '#f1f5f9'
+        }).setOrigin(0.5, 0).setVisible(false);
+
         this.refresh();
     }
 
@@ -81,6 +94,23 @@ BW.HudScene = class HudScene extends Phaser.Scene {
         this.scoreText.setText('分数  ' + (this.registry.get('score') || 0));
 
         this._drawBuffRings();
+        this._refreshBossBar();
+    }
+
+    _refreshBossBar() {
+        const game = this.scene.get('GameScene');
+        const boss = game && game.boss;
+        const show = !!(boss && boss.active && !boss.isDying && boss.engaged);
+
+        this.bossBarBg.setVisible(show);
+        this.bossBarFill.setVisible(show);
+        this.bossName.setVisible(show);
+        if (!show) return;
+
+        const ratio = Phaser.Math.Clamp(boss.hp / Math.max(1, boss.maxHp), 0, 1);
+        this.bossBarFill.width = 636 * ratio;
+        this.bossBarFill.setFillStyle(boss.phase.id === 'P3' ? 0xf97316 : 0xef4444);
+        this.bossName.setText(boss.def.name + '  ·  ' + boss.phase.id + '  ' + Math.ceil(boss.hp) + ' / ' + boss.maxHp);
     }
 
     _drawBuffRings() {
