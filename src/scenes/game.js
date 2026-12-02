@@ -35,6 +35,11 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
         this.physics.world.setBounds(0, 0, level.worldWidth, level.worldHeight);
 
+        // 坠落判定线：世界抬高到 1600 后不能再用世界底边
+        this.fallDeathY = level.fallDeathY || BW.CONFIG.fallDeathY;
+        // 机关 actor（施工电梯 / 塔吊吊钩）由场景逐帧驱动
+        this.mechanismActors = [];
+
         this.inputMgr = new BW.InputMgr(this);
 
         this._createBackdrop();
@@ -67,6 +72,10 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             maxSize: 12
         });
         this.crateGroup = this.physics.add.staticGroup();
+        // 施工电梯：静态体平台，逐帧刷新 body 位置（见 Mechanisms.elevator）
+        this.movingGroup = this.physics.add.staticGroup();
+        // 危险物：吊钩 / 扫描线 / 钢筋 / 水波统一放这里，碰到即死
+        this.hazardGroup = this.physics.add.group({ allowGravity: false, immovable: true });
 
         this.player = new BW.Player(
             this,
@@ -107,16 +116,50 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             this._checkSectionBoundary();
         }
 
+        // 机关先走：电梯会把玩家一起抬起来，相机随后再跟
+        this._tickMechanisms(time, delta);
         BW.CameraMgr.update(this.player, delta);
 
+        this._updateBackdropByPlayer();
         this._updateCheckpoint();
+        this._cleanupFallenEnemies();
         this._updateSpawnGroups();
         this._updateBossHint();
+    }
+
+    // 掉进临边缺口的敌人直接移除，否则刷兵组永远清不掉，关卡会卡住
+    _cleanupFallenEnemies() {
+        this.enemyGroup.getChildren().forEach((enemy) => {
+            if (!enemy.active || enemy.isDying) return;
+            if (enemy.y <= this.fallDeathY) return;
+            enemy.isDying = true;
+            if (enemy.body) enemy.body.enable = false;
+            enemy.destroy();
+        });
+    }
+
+    _tickMechanisms(time, delta) {
+        for (let i = 0; i < this.mechanismActors.length; i++) {
+            const actor = this.mechanismActors[i];
+            if (actor && actor.tick) actor.tick(time, delta);
+        }
+    }
+
+    // 攀爬段 / Boss 场的背景切换不看转场，按玩家位置直接硬切；
+    // 横向段之间的切换仍由 _checkSectionBoundary 的走出画面转场负责。
+    _updateBackdropByPlayer() {
+        const index = BW.Backdrop.sectionIndexAt(this.player.x);
+        if (index === BW.Backdrop.current) return;
+        const target = BW.Backdrop.sectionAt(index);
+        if (!target || target.kind === 'horizontal') return;
+        BW.Backdrop.setSection(index);
     }
 
     // 接近背景区间末尾时接管操作，让主角自动走出画面（Metal Slug 式换场）
     _checkSectionBoundary() {
         if (!BW.Backdrop.hasNext()) return;
+        // 只有「横向 → 横向」才播走出画面转场；进入攀爬段 / Boss 场直接硬切
+        if (BW.Backdrop.nextKind() !== 'horizontal') return;
 
         const cam = this.cameras.main;
         const halfW = cam.width / 2;
@@ -211,14 +254,15 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         // 分段视差背景图：区间 / 速度 / 偏移全部来自 level.backdrop
         BW.Backdrop.setup(this, this.level.backdrop);
 
-        // 分段标识
+        // 分段标识（世界坐标；横向段相机 y=880，顶层相机 y=140）
         const zones = [
-            { x: 80, label: 'S1 工地围挡与材料堆场' },
-            { x: 3280, label: 'S2 烂尾楼结构层' },
-            { x: 6480, label: 'S3 塔吊顶层 Boss 场' }
+            { x: 80, y: 940, label: 'S1 工地围挡与材料堆场' },
+            { x: 3080, y: 940, label: 'S2 烂尾楼结构层' },
+            { x: 6840, y: 1180, label: 'S3 施工电梯攀爬' },
+            { x: 7280, y: 560, label: 'S4 塔吊顶层 Boss 场' }
         ];
         zones.forEach((zone) => {
-            this.add.text(zone.x, 200, zone.label, {
+            this.add.text(zone.x, zone.y, zone.label, {
                 fontFamily: 'Microsoft YaHei, sans-serif',
                 fontSize: '40px',
                 color: '#ffffff'
@@ -227,11 +271,12 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
         // Boss 占位（M4 接入战斗）
         const boss = this.level.boss;
-        this.add.rectangle(boss.x, this.level.groundY - 130, 240, 260, 0xe2e8f0, 0.9)
+        const bossY = boss.y != null ? boss.y : this.level.topFloorY;
+        this.add.rectangle(boss.x, bossY - 130, 240, 260, 0xe2e8f0, 0.9)
             .setDepth(9).setStrokeStyle(6, 0x94a3b8);
-        this.add.rectangle(boss.x, this.level.groundY - 250, 200, 90, 0xf1f5f9)
+        this.add.rectangle(boss.x, bossY - 250, 200, 90, 0xf1f5f9)
             .setDepth(9).setStrokeStyle(5, 0x94a3b8);
-        this.add.text(boss.x, this.level.groundY - 300, '塔吊吊厕所（M4）', {
+        this.add.text(boss.x, bossY - 300, '塔吊吊厕所（M4）', {
             fontFamily: 'Microsoft YaHei, sans-serif',
             fontSize: '26px',
             color: '#e2e8f0'
@@ -253,9 +298,9 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         // 地表以下的暗色垫层：临边缺口处露出，读作深渊而不是背景图的地面
         this.add.rectangle(
             this.level.worldWidth / 2,
-            this.level.groundY + 120,
+            this.level.groundY + 150,
             this.level.worldWidth,
-            240,
+            300,
             0x14100c
         ).setDepth(4);
 
@@ -285,11 +330,12 @@ BW.GameScene = class GameScene extends Phaser.Scene {
     _createCheckpointMarkers() {
         this.level.checkpoints.forEach((cp) => {
             const x = cp.x + 70;
-            this.add.rectangle(x, this.level.groundY - 34, 4, 68, 0x64748b).setDepth(8);
-            this.add.rectangle(x + 18, this.level.groundY - 62, 32, 20, 0xfbbf24)
+            const y = cp.y != null ? cp.y : this.level.groundY;
+            this.add.rectangle(x, y - 34, 4, 68, 0x64748b).setDepth(8);
+            this.add.rectangle(x + 18, y - 62, 32, 20, 0xfbbf24)
                 .setOrigin(0, 0.5).setDepth(8).setAlpha(0.8);
 
-            this.add.text(x - 8, this.level.groundY - 92, cp.id.toUpperCase(), {
+            this.add.text(x - 8, y - 92, cp.id.toUpperCase(), {
                 fontFamily: 'Consolas, monospace',
                 fontSize: '14px',
                 color: '#94a3b8'
@@ -360,6 +406,11 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             g.enemies = [];
             g.state = g.triggerX < cpX - 200 ? 'cleared' : 'pending';
         });
+
+        // 电梯回到底层、吊钩复原，避免重生后在半空等电梯
+        this.mechanismActors.forEach((actor) => {
+            if (actor && actor.reset) actor.reset();
+        });
     }
 
     // ---------- 场景机关（策划案 6.5，按 kind 查 BW.Mechanisms） ----------
@@ -367,7 +418,10 @@ BW.GameScene = class GameScene extends Phaser.Scene {
     _createCrates() {
         (this.level.mechanisms || []).forEach((def) => {
             const mech = BW.Mechanisms.get(def.kind);
-            if (mech && mech.create) mech.create(this, def);
+            if (!mech || !mech.create) return;
+            const actor = mech.create(this, def);
+            // 电梯 / 吊钩这类需要逐帧驱动的机关，统一交给场景 tick
+            if (actor && typeof actor.tick === 'function') this.mechanismActors.push(actor);
         });
     }
 
@@ -453,6 +507,21 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this.physics.add.collider(this.enemyGroup, this.oneWayGroup);
         this.physics.add.collider(this.player, this.crateGroup);
         this.physics.add.collider(this.enemyGroup, this.crateGroup);
+
+        // 施工电梯：站上去由 Mechanisms.elevator 的 tick 按几何判定载人并升降
+        this.physics.add.collider(this.player, this.movingGroup);
+        this.physics.add.collider(this.enemyGroup, this.movingGroup);
+
+        // 危险物：碰到即死；子弹可以打断吊钩（3s 后恢复摆荡）
+        this.physics.add.overlap(this.player, this.hazardGroup, (player, hazard) => {
+            if (hazard.active) this._onPlayerHit();
+        });
+        this.physics.add.overlap(this.bullets, this.hazardGroup, (bullet, hazard) => {
+            if (!bullet.active || bullet._state === 'explode') return;
+            const state = hazard.hookState;
+            if (state) state.breakHook();
+            bullet.explode();
+        });
 
         const explodeBullet = (bullet) => {
             if (bullet.active) bullet.explode();
@@ -688,11 +757,11 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this.cameras.main.shake(180, 0.004);
         BW.SoundMgr.play('explode');
 
-        this._createPool(x);
+        this._createPool(x, y);
     }
 
-    // 腐蚀液池（5.4 / 5.8）
-    _createPool(x) {
+    // 腐蚀液池（5.4 / 5.8）：落在爆炸点脚下的那层地面上，多层地形也能贴住
+    _createPool(x, atY) {
         const cfg = BW.CONFIG.cleaner;
 
         if (this.pools.length >= cfg.maxPools) {
@@ -701,7 +770,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             oldest.timer.remove();
         }
 
-        const y = this.level.groundY - 14;
+        const y = atY != null ? atY + 6 : this.level.groundY - 14;
         const gfx = this.add.rectangle(x, y, cfg.poolRadius * 2, 28, 0x22c55e, 0.35)
             .setDepth(6)
             .setStrokeStyle(2, 0x86efac, 0.6);
@@ -831,7 +900,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             this._resetEnemies();
             this.player.respawn(
                 this.lastCheckpoint.x + 60,
-                this.level.groundY,
+                this.lastCheckpoint.y != null ? this.lastCheckpoint.y : this.level.groundY,
                 this.time.now
             );
             this._refreshCheckpointChests();

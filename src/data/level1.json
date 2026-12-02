@@ -1,111 +1,50 @@
 {
-    "worldWidth": 9000,
-    "worldHeight": 720,
-    "groundY": 600,
+    "worldWidth": 8800,
+    "worldHeight": 1600,
+    "groundY": 1400,
+    "topFloorY": 700,
+    "fallDeathY": 1650,
     "spawnX": 0,
+    "camera": {
+        "horizontalY": 880,
+        "climb": { "fromX": 6800, "toX": 7200, "anchorY": 0.75 },
+        "boss": { "fromX": 7200, "lockX": 7200, "y": 140, "tweenMs": 400 }
+    },
     "checkpoints": [
-        {
-            "id": "cp1",
-            "x": 0
-        },
-        {
-            "id": "cp2",
-            "x": 1600
-        },
-        {
-            "id": "cp3",
-            "x": 3200
-        },
-        {
-            "id": "cp4",
-            "x": 4800
-        },
-        {
-            "id": "cp5",
-            "x": 6400
-        }
+        { "id": "cp1", "x": 0, "y": 1400 },
+        { "id": "cp2", "x": 1400, "y": 1400 },
+        { "id": "cp3", "x": 3000, "y": 1400 },
+        { "id": "cp4", "x": 6700, "y": 1400 },
+        { "id": "cp5", "x": 7150, "y": 700 }
     ],
     "platforms": [
-        {
-            "x": 0,
-            "y": 600,
-            "width": 3200,
-            "height": 120,
-            "type": "solid",
-            "zone": "street"
-        },
-        {
-            "x": 3200,
-            "y": 600,
-            "width": 700,
-            "height": 120,
-            "type": "solid",
-            "zone": "roof"
-        },
-        {
-            "x": 4050,
-            "y": 600,
-            "width": 700,
-            "height": 120,
-            "type": "solid",
-            "zone": "roof"
-        },
-        {
-            "x": 4780,
-            "y": 600,
-            "width": 920,
-            "height": 120,
-            "type": "solid",
-            "zone": "roof"
-        },
-        {
-            "x": 5850,
-            "y": 600,
-            "width": 550,
-            "height": 120,
-            "type": "solid",
-            "zone": "roof"
-        },
-        {
-            "x": 3350,
-            "y": 470,
-            "width": 320,
-            "height": 24,
-            "type": "oneWay",
-            "zone": "roof"
-        },
-        {
-            "x": 4250,
-            "y": 380,
-            "width": 320,
-            "height": 24,
-            "type": "oneWay",
-            "zone": "roof"
-        },
-        {
-            "x": 5150,
-            "y": 470,
-            "width": 320,
-            "height": 24,
-            "type": "oneWay",
-            "zone": "roof"
-        },
-        {
-            "x": 6050,
-            "y": 380,
-            "width": 300,
-            "height": 24,
-            "type": "oneWay",
-            "zone": "roof"
-        },
-        {
-            "x": 6400,
-            "y": 600,
-            "width": 2600,
-            "height": 120,
-            "type": "solid",
-            "zone": "plaza"
-        }
+        { "x": 0, "y": 1400, "width": 3000, "height": 200, "type": "solid", "zone": "street" },
+        { "x": 1150, "y": 1320, "width": 220, "height": 80, "type": "solid", "zone": "street" },
+        { "x": 2350, "y": 1320, "width": 200, "height": 80, "type": "solid", "zone": "street" },
+
+        { "x": 3000, "y": 1400, "width": 600, "height": 200, "type": "solid", "zone": "roof" },
+        { "x": 3720, "y": 1400, "width": 680, "height": 200, "type": "solid", "zone": "roof" },
+        { "x": 4520, "y": 1400, "width": 680, "height": 200, "type": "solid", "zone": "roof" },
+        { "x": 5320, "y": 1400, "width": 780, "height": 200, "type": "solid", "zone": "roof" },
+        { "x": 6200, "y": 1400, "width": 620, "height": 200, "type": "solid", "zone": "roof" },
+
+        { "x": 3150, "y": 1270, "width": 330, "height": 24, "type": "oneWay", "zone": "roof" },
+        { "x": 4050, "y": 1270, "width": 330, "height": 24, "type": "oneWay", "zone": "roof" },
+        { "x": 4900, "y": 1270, "width": 330, "height": 24, "type": "oneWay", "zone": "roof" },
+        { "x": 5600, "y": 1270, "width": 330, "height": 24, "type": "oneWay", "zone": "roof" },
+        { "x": 6350, "y": 1270, "width": 300, "height": 24, "type": "oneWay", "zone": "roof" },
+
+        { "x": 3520, "y": 1140, "width": 330, "height": 24, "type": "oneWay", "zone": "roof" },
+        { "x": 4450, "y": 1140, "width": 330, "height": 24, "type": "oneWay", "zone": "roof" },
+        { "x": 5350, "y": 1140, "width": 330, "height": 24, "type": "oneWay", "zone": "roof" },
+        { "x": 6050, "y": 1140, "width": 300, "height": 24, "type": "oneWay", "zone": "roof" },
+
+        { "x": 3900, "y": 1010, "width": 280, "height": 24, "type": "oneWay", "zone": "roof" },
+        { "x": 4750, "y": 1010, "width": 280, "height": 24, "type": "oneWay", "zone": "roof" },
+        { "x": 5750, "y": 1010, "width": 280, "height": 24, "type": "oneWay", "zone": "roof" },
+
+        { "x": 7040, "y": 700, "width": 1760, "height": 180, "type": "solid", "zone": "plaza" },
+        { "x": 7040, "y": 1050, "width": 160, "height": 24, "type": "oneWay", "zone": "roof" }
     ],
     "enemyPlacements": [],
     "spawnGroups": [
@@ -113,266 +52,142 @@
             "id": "g1",
             "triggerX": 0,
             "enemies": [
-                {
-                    "type": "demolitionBrute",
-                    "x": 950,
-                    "patrolLeft": 820,
-                    "patrolRight": 1150
-                },
-                {
-                    "type": "demolitionBrute",
-                    "x": 1250,
-                    "patrolLeft": 1150,
-                    "patrolRight": 1330
-                }
+                { "type": "demolitionBrute", "x": 760, "patrolLeft": 620, "patrolRight": 900 },
+                { "type": "demolitionBrute", "x": 980, "patrolLeft": 900, "patrolRight": 1100 }
             ]
         },
         {
             "id": "g2",
-            "triggerX": 1650,
+            "triggerX": 1200,
             "enemies": [
-                {
-                    "type": "demolitionBrute",
-                    "x": 1850,
-                    "patrolLeft": 1700,
-                    "patrolRight": 2050
-                },
-                {
-                    "type": "deliveryRider",
-                    "x": 1980,
-                    "patrolLeft": 1700,
-                    "patrolRight": 2400
-                },
-                {
-                    "type": "strayDog",
-                    "x": 2160,
-                    "patrolLeft": 2050,
-                    "patrolRight": 2300
-                },
-                {
-                    "type": "cleanerLady",
-                    "x": 2360
-                }
+                { "type": "demolitionBrute", "x": 1280, "patrolLeft": 1150, "patrolRight": 1450 },
+                { "type": "deliveryRider", "x": 1500, "patrolLeft": 1400, "patrolRight": 1750 },
+                { "type": "strayDog", "x": 1700, "patrolLeft": 1600, "patrolRight": 1850 }
             ]
         },
         {
             "id": "g3",
-            "triggerX": 2450,
+            "triggerX": 1900,
             "enemies": [
-                {
-                    "type": "demolitionBrute",
-                    "x": 2650,
-                    "patrolLeft": 2500,
-                    "patrolRight": 2800
-                },
-                {
-                    "type": "deliveryRider",
-                    "x": 2780,
-                    "patrolLeft": 2450,
-                    "patrolRight": 3150
-                },
-                {
-                    "type": "strayDog",
-                    "x": 2950,
-                    "patrolLeft": 2850,
-                    "patrolRight": 3100
-                },
-                {
-                    "type": "guard",
-                    "x": 3080,
-                    "patrolLeft": 2980,
-                    "patrolRight": 3160,
-                    "elite": true
-                }
+                { "type": "demolitionBrute", "x": 1980, "patrolLeft": 1850, "patrolRight": 2150 },
+                { "type": "cleanerLady", "x": 2250 },
+                { "type": "guard", "x": 2380, "patrolLeft": 2280, "patrolRight": 2550 }
             ]
         },
         {
             "id": "g4",
-            "triggerX": 3220,
+            "triggerX": 2600,
             "enemies": [
-                {
-                    "type": "guard",
-                    "x": 3540,
-                    "patrolLeft": 3300,
-                    "patrolRight": 3760
-                }
+                { "type": "guard", "x": 2700, "patrolLeft": 2600, "patrolRight": 2900, "elite": true },
+                { "type": "deliveryRider", "x": 2900, "patrolLeft": 2800, "patrolRight": 2980 }
             ]
         },
         {
             "id": "g5",
-            "triggerX": 3900,
+            "triggerX": 3050,
             "enemies": [
-                {
-                    "type": "deliveryRider",
-                    "x": 4020,
-                    "patrolLeft": 3920,
-                    "patrolRight": 4700
-                },
-                {
-                    "type": "cleanerLady",
-                    "x": 4180
-                },
-                {
-                    "type": "architect",
-                    "x": 4500,
-                    "y": 380,
-                    "patrolLeft": 4270,
-                    "patrolRight": 4550
-                }
+                { "type": "strayDog", "x": 3150, "patrolLeft": 3050, "patrolRight": 3300 },
+                { "type": "cleanerLady", "x": 3260 },
+                { "type": "architect", "x": 3300, "y": 1270, "patrolLeft": 3160, "patrolRight": 3460 }
             ]
         },
         {
             "id": "g6",
-            "triggerX": 4700,
+            "triggerX": 3900,
             "enemies": [
-                {
-                    "type": "strayDog",
-                    "x": 4880,
-                    "patrolLeft": 4820,
-                    "patrolRight": 5060
-                },
-                {
-                    "type": "guard",
-                    "x": 5080,
-                    "patrolLeft": 4950,
-                    "patrolRight": 5250,
-                    "elite": true
-                },
-                {
-                    "type": "architect",
-                    "x": 5300,
-                    "y": 470,
-                    "patrolLeft": 5180,
-                    "patrolRight": 5440
-                }
+                { "type": "demolitionBrute", "x": 4000, "patrolLeft": 3800, "patrolRight": 4300 },
+                { "type": "guard", "x": 4150, "patrolLeft": 4000, "patrolRight": 4350 },
+                { "type": "architect", "x": 3700, "y": 1140, "patrolLeft": 3540, "patrolRight": 3830 }
             ]
         },
         {
             "id": "g7",
+            "triggerX": 4800,
+            "enemies": [
+                { "type": "deliveryRider", "x": 4900, "patrolLeft": 4800, "patrolRight": 5150 },
+                { "type": "strayDog", "x": 5000, "patrolLeft": 4850, "patrolRight": 5150 },
+                { "type": "cleanerLady", "x": 5100 },
+                { "type": "architect", "x": 4970, "y": 1270, "patrolLeft": 4910, "patrolRight": 5220 }
+            ]
+        },
+        {
+            "id": "g8",
             "triggerX": 5600,
             "enemies": [
-                {
-                    "type": "cleanerLady",
-                    "x": 5760,
-                    "elite": true
-                },
-                {
-                    "type": "deliveryRider",
-                    "x": 6060,
-                    "patrolLeft": 5560,
-                    "patrolRight": 6360
-                }
+                { "type": "guard", "x": 5700, "patrolLeft": 5600, "patrolRight": 5950, "elite": true },
+                { "type": "demolitionBrute", "x": 5800, "patrolLeft": 5600, "patrolRight": 5950 },
+                { "type": "architect", "x": 5800, "y": 1010, "patrolLeft": 5760, "patrolRight": 6020 }
+            ]
+        },
+        {
+            "id": "g9",
+            "triggerX": 6400,
+            "enemies": [
+                { "type": "cleanerLady", "x": 6450 },
+                { "type": "deliveryRider", "x": 6600, "patrolLeft": 6400, "patrolRight": 6750 },
+                { "type": "strayDog", "x": 6700, "patrolLeft": 6500, "patrolRight": 6800 }
             ]
         }
     ],
     "mechanisms": [
-        {
-            "id": "c1",
-            "kind": "crate",
-            "x": 600,
-            "y": 552
-        },
-        {
-            "id": "c2",
-            "kind": "crate",
-            "x": 664,
-            "y": 552
-        },
-        {
-            "id": "c3",
-            "kind": "crate",
-            "x": 3780,
-            "y": 552
-        },
-        {
-            "id": "c4",
-            "kind": "crate",
-            "x": 4380,
-            "y": 552
-        },
-        {
-            "id": "chest-s1a",
-            "kind": "chest",
-            "x": 1430,
-            "y": 552,
-            "content": "blue",
-            "contentAmount": 20
-        },
-        {
-            "id": "chest-s1b",
-            "kind": "chest",
-            "x": 2880,
-            "y": 552,
-            "content": "cleanerRefill",
-            "contentAmount": 3
-        },
-        {
-            "id": "chest-s2a",
-            "kind": "chest",
-            "x": 4400,
-            "y": 332,
-            "content": "gold",
-            "contentAmount": 5
-        },
-        {
-            "id": "chest-s2b",
-            "kind": "chest",
-            "x": 5300,
-            "y": 422,
-            "content": "laxative",
-            "contentAmount": 1
-        },
-        {
-            "id": "chest-boss",
-            "kind": "chest",
-            "x": 6560,
-            "y": 552,
-            "content": "red",
-            "contentAmount": 20,
-            "checkpoint": "cp5"
-        }
+        { "id": "c1", "kind": "crate", "x": 600, "y": 1352 },
+        { "id": "c2", "kind": "crate", "x": 664, "y": 1352 },
+        { "id": "c3", "kind": "crate", "x": 3780, "y": 1352 },
+        { "id": "c4", "kind": "crate", "x": 4380, "y": 1352 },
+        { "id": "c5", "kind": "crate", "x": 5560, "y": 1352 },
+        { "id": "chest-s1a", "kind": "chest", "x": 1430, "y": 1352, "content": "blue", "contentAmount": 20 },
+        { "id": "chest-s1b", "kind": "chest", "x": 2880, "y": 1352, "content": "cleanerRefill", "contentAmount": 3 },
+        { "id": "chest-s2a", "kind": "chest", "x": 4600, "y": 1092, "content": "gold", "contentAmount": 5 },
+        { "id": "chest-s2b", "kind": "chest", "x": 5100, "y": 1222, "content": "laxative", "contentAmount": 1 },
+        { "id": "chest-boss", "kind": "chest", "x": 7300, "y": 652, "content": "red", "contentAmount": 20, "checkpoint": "cp5" },
+
+        { "id": "elev1", "kind": "elevator", "x": 6930, "y": 1420, "width": 220, "height": 40, "topY": 720, "speed": 200 },
+        { "id": "hook1", "kind": "hook", "x": 6880, "y": 760, "length": 320, "amplitude": 0.5, "period": 2600, "phase": 0 },
+        { "id": "hook2", "kind": "hook", "x": 7060, "y": 760, "length": 300, "amplitude": 0.55, "period": 3300, "phase": 1600 },
+        { "id": "hook3", "kind": "hook", "x": 6970, "y": 980, "length": 240, "amplitude": 0.45, "period": 2900, "phase": 800 }
     ],
     "backdrop": {
-        "fadePx": 700,
-        "dim": {
-            "top": 0.06,
-            "bottom": 0.3
-        },
+        "dim": { "top": 0.06, "bottom": 0.3 },
         "sections": [
             {
                 "fromX": 0,
-                "toX": 1600,
+                "toX": 3000,
+                "kind": "horizontal",
                 "layers": [
-                    { "texture": "bg-site-far", "scrollFactor": 0.2, "y": 5 }
+                    { "texture": "bg-site-far", "scrollFactor": 0.2, "scrollFactorY": 0, "y": 5 }
                 ]
             },
             {
-                "fromX": 1600,
-                "toX": 3200,
+                "fromX": 3000,
+                "toX": 6800,
+                "kind": "horizontal",
                 "layers": [
-                    { "texture": "bg-site-mid", "scrollFactor": 0.35, "y": -120 }
+                    { "texture": "bg-structure-mid", "scrollFactor": 0.25, "scrollFactorY": 0, "y": -148 }
                 ]
             },
             {
-                "fromX": 3200,
-                "toX": 6400,
+                "fromX": 6800,
+                "toX": 7200,
+                "kind": "climb",
                 "layers": [
-                    { "texture": "bg-structure-mid", "scrollFactor": 0.25, "y": -148 }
+                    { "texture": "bg-shaft", "scrollFactor": 0, "scrollFactorY": 1, "align": "screen", "y": 0 }
                 ]
             },
             {
-                "fromX": 6400,
-                "toX": 9000,
+                "fromX": 7200,
+                "toX": 8800,
+                "kind": "boss",
                 "layers": [
-                    { "texture": "bg-top-mid", "scrollFactor": 0.2, "scale": 0.75, "y": 5 }
+                    { "texture": "bg-top-mid", "scrollFactor": 0.2, "scrollFactorY": 0, "scale": 0.75, "y": 5 }
                 ]
             }
         ]
     },
     "boss": {
-        "x": 7600,
-        "arenaLeft": 6400,
-        "arenaRight": 9000,
+        "x": 8000,
+        "y": 700,
+        "arenaLeft": 7200,
+        "arenaRight": 8600,
         "type": "toiletKing"
     }
 }

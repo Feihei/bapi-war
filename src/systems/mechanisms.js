@@ -1,7 +1,8 @@
 /*
- * 场景机关：木箱 / 宝箱等可破坏物（数据驱动与可扩展性设计 4.5）
+ * 场景机关：木箱 / 宝箱 / 施工电梯 / 塔吊吊钩（数据驱动与可扩展性设计 4.5）
  * 每个 kind 提供 create(scene, def) / onHit(scene, mech, damage) 两钩子，
- * 可选 onCheckpoint(scene, cp, refreshing) 承接检查点关联。
+ * 可选 onCheckpoint(scene, cp, refreshing) 承接检查点关联；
+ * create 也可以返回带 tick(time, delta) / reset() 的 actor，由场景逐帧驱动。
  * Game 场景只按 kind 查表，新增机关 = 新增定义 + level1.json 一条。
  */
 
@@ -102,5 +103,160 @@ BW.Mechanisms.add('chest', {
                 if (!exists) createChest(scene, def, cp);
             }
         });
+    }
+});
+
+/*
+ * 施工电梯（策划案 6.5）：两点之间往返的移动平台。
+ * 有人站上去就升到 topY，人离开后自动落回 bottomY；
+ * 载人时把玩家一起平移，避免"平台上升、人被落下再弹起"的抖动。
+ * 物理体用 static body（不会把玩家挤出去），位置每帧刷新到 body。
+ */
+BW.Mechanisms.add('elevator', {
+    create(scene, def) {
+        const width = def.width || 220;
+        const height = def.height || 40;
+        const bottomY = def.y;
+        const topY = def.topY != null ? def.topY : def.y - 700;
+        const speed = def.speed || 190;
+
+        const platform = scene.add.rectangle(def.x, bottomY, width, height, 0x475569).setDepth(12);
+        scene.movingGroup.add(platform);
+        const topStrip = scene.add.rectangle(def.x, bottomY - height / 2 + 3, width, 6, 0xfbbf24)
+            .setDepth(13);
+
+        const actor = {
+            platform,
+            lifting: false,
+            tick(time, delta) {
+                const dt = Math.min(delta, 50) / 1000;
+                const top = platform.y - height / 2;
+                const player = scene.player;
+                const body = player && player.body;
+
+                // 乘客判定用几何而不是碰撞回调：静止贴合时回调不一定每帧触发，
+                // 会让平台走走停停；命中后关掉重力、每帧把脚底钉在台面上，
+                // 玩家与平台就没有相对位移，也就不会有穿插抖动。
+                const inRange = !!(
+                    body && body.enable && !player.isDead
+                    && Math.abs(player.x - platform.x) <= width / 2 + body.halfWidth
+                    && body.bottom >= top - 24
+                    && body.bottom <= top + 26
+                );
+                // 主动起跳（velocity.y 明显向上）时不算乘客，否则会被钉在台面上跳不起来
+                const jumping = !!body && body.velocity.y < -60;
+                const onTop = inRange && !jumping;
+
+                if (onTop) {
+                    actor.lifting = true;
+                    body.setAllowGravity(false);
+                    body.setVelocityY(0);
+                    player.y = top - (body.bottom - player.y);
+                    body.updateFromGameObject();
+                } else if (actor.lifting) {
+                    actor.lifting = false;
+                    body.setAllowGravity(true);
+                }
+
+                const target = onTop ? topY : bottomY;
+                const diff = target - platform.y;
+                if (Math.abs(diff) < 0.5) return;
+
+                const step = Phaser.Math.Clamp(diff, -speed * dt, speed * dt);
+                platform.y += step;
+                platform.body.updateFromGameObject();
+                topStrip.y += step;
+
+                if (onTop) {
+                    player.y = platform.y - height / 2 - (body.bottom - player.y);
+                    body.updateFromGameObject();
+                }
+            },
+            reset() {
+                if (actor.lifting && scene.player && scene.player.body) {
+                    scene.player.body.setAllowGravity(true);
+                }
+                actor.lifting = false;
+                platform.y = bottomY;
+                platform.body.updateFromGameObject();
+                topStrip.y = bottomY - height / 2 + 3;
+            }
+        };
+
+        platform.elevatorActor = actor;
+        return actor;
+    }
+});
+
+/*
+ * 塔吊吊钩（策划案 6.5 / 7.2）：从高处沿弧线摆荡的机关，碰到即死。
+ * 可被子弹打断，3s 后恢复摆荡；贴图与判定都只有一个头部，钢丝只是视觉。
+ * 角色：head 进 scene.hazardGroup（统一即死判定），actor 负责逐帧摆位。
+ */
+BW.Mechanisms.add('hook', {
+    create(scene, def) {
+        const pivotX = def.x;
+        const pivotY = def.y;
+        const length = def.length || 300;
+        const amplitude = def.amplitude != null ? def.amplitude : 0.5;
+        const period = def.period || 2800;
+        const phase = def.phase || 0;
+
+        const gfx = scene.add.graphics().setDepth(16);
+        const head = scene.add.image(pivotX, pivotY + length, 'hazard-hook').setDepth(17);
+        scene.physics.add.existing(head);
+        scene.hazardGroup.add(head);
+        // 入组后再设一遍物理参数：Group 的默认值可能覆盖 add 之前设置的属性
+        head.body.setAllowGravity(false);
+        head.body.setImmovable(true);
+        head.body.setCircle(16, head.width / 2 - 16, head.height / 2 - 16);
+
+        const state = {
+            head,
+            gfx,
+            broken: false,
+            rearmAt: 0,
+            hp: def.hp || 1,
+            tick(time) {
+                if (this.broken) {
+                    if (time < this.rearmAt) return;
+                    this.broken = false;
+                    head.setActive(true).setVisible(true);
+                    head.body.enable = true;
+                }
+
+                // 角度从竖直方向算起，正弦摆动；头部走圆弧
+                const angle = amplitude * Math.sin((time / period) * Math.PI * 2 + phase);
+                const x = pivotX + Math.sin(angle) * length;
+                const y = pivotY + Math.cos(angle) * length;
+
+                head.setPosition(x, y);
+                head.body.updateFromGameObject();
+
+                gfx.clear();
+                gfx.lineStyle(3, 0x94a3b8, 0.85);
+                gfx.lineBetween(pivotX, pivotY, x, y);
+                gfx.fillStyle(0x334155, 1);
+                gfx.fillCircle(pivotX, pivotY, 6);
+            },
+            breakHook() {
+                if (this.broken) return;
+                this.broken = true;
+                this.rearmAt = scene.time.now + 3000;
+                this.hp = 0;
+                head.setActive(false).setVisible(false);
+                head.body.enable = false;
+                gfx.clear();
+            },
+            reset() {
+                this.broken = false;
+                this.hp = def.hp || 1;
+                head.setActive(true).setVisible(true);
+                head.body.enable = true;
+            }
+        };
+
+        head.hookState = state;
+        return state;
     }
 });

@@ -1,23 +1,39 @@
 /*
  * 相机管理（策划案 6.1 / 10.6）
- * 横向 lerp 跟随、300 死区、向右推进不回头、纵向固定。
+ *
+ * 三套模式，由关卡数据 level.camera 决定切换点：
+ *   horizontal  横向 lerp 跟随、y 锁死（工地 / 结构层）
+ *   climb       纵向 lerp 跟随、x 在进入时定住（施工电梯攀爬段）
+ *   boss        x 与 y 都锁死，切入时 0.4s 补间过渡（顶层 Boss 场）
+ *
+ * 设计要点：
+ * - 横向段「只向右推进不回头」，攀爬段「只向上推进不回头」由各自的钳制实现。
+ * - 模式切换只在跨越区间时发生一次；重生走 snapTo，不播补间。
  */
 BW.CameraMgr = {
     scene: null,
     worldWidth: BW.CONFIG.worldWidth,
     worldHeight: BW.CONFIG.worldHeight,
     locked: false,
+    mode: 'horizontal',
+    zones: null,
+    frozenX: null,
+    trans: null,
 
     setup(scene, worldWidth, worldHeight) {
         this.scene = scene;
         this.worldWidth = worldWidth;
         this.worldHeight = worldHeight;
         this.locked = false;
+        this.trans = null;
+        this.frozenX = null;
+        this.zones = (scene.level && scene.level.camera) || {};
 
         const cam = scene.cameras.main;
         cam.setBounds(0, 0, worldWidth, worldHeight);
         cam.scrollX = 0;
-        cam.scrollY = 0;
+        this.mode = this._modeFor(scene.player ? scene.player.x : 0);
+        cam.scrollY = this._restY(this.mode);
     },
 
     // 场景转场期间锁住镜头，让主角自己走出/走进画面
@@ -29,9 +45,48 @@ BW.CameraMgr = {
         this.locked = false;
     },
 
+    _modeFor(x) {
+        const z = this.zones || {};
+        if (z.boss && x >= z.boss.fromX) return 'boss';
+        if (z.climb && x >= z.climb.fromX) return 'climb';
+        return 'horizontal';
+    },
+
+    // 该模式下的固定 y（横向段贴底、Boss 场看顶层），攀爬段返回 null 表示跟随
+    _restY(mode) {
+        const z = this.zones || {};
+        if (mode === 'boss' && z.boss) return z.boss.y;
+        if (mode === 'horizontal' && z.horizontalY != null) return z.horizontalY;
+        return 0;
+    },
+
+    _maxScrollY(cam) {
+        return Math.max(0, this.worldHeight - cam.height);
+    },
+
     update(player, delta) {
         const cam = this.scene.cameras.main;
-        cam.scrollY = 0;
+        const mode = this._modeFor(player.x);
+
+        if (mode !== this.mode) {
+            this.mode = mode;
+            this._enterMode(cam);
+        }
+
+        // 切入 Boss 场的补间优先独占镜头
+        if (this.trans) {
+            this._stepTransition(cam);
+            return;
+        }
+
+        if (mode === 'climb') {
+            this._followY(player, delta, cam);
+            return;
+        }
+
+        // boss 场 x/y 都锁死，不跟随
+        if (mode === 'boss') return;
+
         if (this.locked) return;
 
         const cfg = BW.CONFIG.camera;
@@ -45,6 +100,66 @@ BW.CameraMgr = {
         // 帧率无关的 lerp
         const t = 1 - Math.pow(1 - cfg.lerp, delta / 16.6667);
         cam.scrollX = Phaser.Math.Linear(cam.scrollX, target, t);
+        cam.scrollY = this._restY('horizontal');
+    },
+
+    // 攀爬段：x 定住，y 以玩家为锚点向上跟（锚点 0.75 让玩家偏下、看得见上方）
+    _followY(player, delta, cam) {
+        const cfg = BW.CONFIG.camera;
+        const climb = (this.zones && this.zones.climb) || {};
+        const anchor = climb.anchorY != null ? climb.anchorY : 0.75;
+        const maxScrollY = this._maxScrollY(cam);
+
+        const target = Phaser.Math.Clamp(
+            player.y - cam.height * anchor,
+            0,
+            maxScrollY
+        );
+        const t = 1 - Math.pow(1 - cfg.lerp, delta / 16.6667);
+        // 只向上推进：与横向段一致，避免上下抖动
+        cam.scrollY = Phaser.Math.Linear(cam.scrollY, Math.min(target, cam.scrollY), t);
+
+        if (this.frozenX == null) this.frozenX = cam.scrollX;
+        cam.scrollX = Phaser.Math.Clamp(this.frozenX, 0, Math.max(0, this.worldWidth - cam.width));
+    },
+
+    _enterMode(cam) {
+        const z = this.zones || {};
+        this.trans = null;
+
+        if (this.mode === 'climb') {
+            // 进入攀爬段时把 x 定在当前值，避免横向段末尾的跟随位移把人甩出画面
+            this.frozenX = cam.scrollX;
+            return;
+        }
+
+        if (this.mode === 'boss' && z.boss) {
+            this.trans = {
+                t0: this.scene.time.now,
+                dur: z.boss.tweenMs || 400,
+                fromX: cam.scrollX,
+                fromY: cam.scrollY,
+                toX: z.boss.lockX != null ? z.boss.lockX : cam.scrollX,
+                toY: z.boss.y
+            };
+            return;
+        }
+
+        this.frozenX = null;
+    },
+
+    _stepTransition(cam) {
+        const tr = this.trans;
+        const k = Phaser.Math.Clamp((this.scene.time.now - tr.t0) / tr.dur, 0, 1);
+        // easeInOutQuad
+        const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        cam.scrollX = Phaser.Math.Linear(tr.fromX, tr.toX, e);
+        cam.scrollY = Phaser.Math.Linear(tr.fromY, tr.toY, e);
+
+        if (k >= 1) {
+            this.frozenX = tr.toX;
+            this.trans = null;
+        }
     },
 
     // 转场时直接跳到新位置（黑场期间执行，玩家看不到跳变）
@@ -52,14 +167,35 @@ BW.CameraMgr = {
         const cam = this.scene.cameras.main;
         const maxScroll = Math.max(0, this.worldWidth - cam.width);
         cam.scrollX = Phaser.Math.Clamp(scrollX, 0, maxScroll);
-        cam.scrollY = 0;
+        cam.scrollY = this._restY('horizontal');
+        this.frozenX = null;
     },
 
-    // 重生时把镜头对齐到角色附近，避免回到已推进区域外
+    // 重生时把镜头对齐到角色附近，不播补间
     snapTo(player) {
         const cam = this.scene.cameras.main;
         const maxScroll = Math.max(0, this.worldWidth - cam.width);
+        this.mode = this._modeFor(player.x);
+        this.trans = null;
+
         cam.scrollX = Phaser.Math.Clamp(player.x - cam.width * 0.35, 0, maxScroll);
-        cam.scrollY = 0;
+        if (this.mode === 'boss') {
+            const boss = (this.zones && this.zones.boss) || {};
+            this.frozenX = boss.lockX != null ? boss.lockX : cam.scrollX;
+            cam.scrollX = Phaser.Math.Clamp(this.frozenX, 0, maxScroll);
+            cam.scrollY = this._restY('boss');
+        } else if (this.mode === 'climb') {
+            const climb = (this.zones && this.zones.climb) || {};
+            const anchor = climb.anchorY != null ? climb.anchorY : 0.75;
+            this.frozenX = cam.scrollX;
+            cam.scrollY = Phaser.Math.Clamp(
+                player.y - cam.height * anchor,
+                0,
+                this._maxScrollY(cam)
+            );
+        } else {
+            this.frozenX = null;
+            cam.scrollY = this._restY(this.mode);
+        }
     }
 };

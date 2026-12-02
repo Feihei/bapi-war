@@ -430,7 +430,9 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     _checkFallOut() {
-        if (this.y > BW.CONFIG.worldHeight + 200) {
+        // 世界抬高到 1600 后，坠落判定按关卡给出的高度线，不再用世界底边
+        const limit = this.scene.fallDeathY || BW.CONFIG.fallDeathY;
+        if (this.y > limit) {
             this.isDead = true;
             this.scene.onPlayerFall();
         }

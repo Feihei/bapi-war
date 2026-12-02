@@ -6,9 +6,13 @@ BW.CONFIG = {
     // 画面与世界（策划案 6.1）
     width: 1280,
     height: 720,
-    worldWidth: 9000,
-    worldHeight: 720,
-    groundY: 600,
+    // 世界 8800×1600：横向段贴底（地面 y=1400），攀爬段与 Boss 场用上方空间（顶层 y=700）
+    worldWidth: 8800,
+    worldHeight: 1600,
+    groundY: 1400,
+    topFloorY: 700,
+    // 跌落到该高度以下判定坠落即死（临边缺口 / 攀爬段失手）
+    fallDeathY: 1650,
 
     // 物理
     gravityY: 1800,

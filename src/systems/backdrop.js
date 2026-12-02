@@ -92,7 +92,13 @@ BW.Backdrop = {
                 if (obj) objs.push(obj);
             });
 
-            this.sections.push({ fromX: section.fromX, toX: section.toX, objs });
+            this.sections.push({
+                fromX: section.fromX,
+                toX: section.toX,
+                // 段型决定转场方式：horizontal 走 Metal Slug 走出画面，climb/boss 直接硬切
+                kind: section.kind || 'horizontal',
+                objs
+            });
         });
 
         this.setSection(this._sectionAt(scene.player ? scene.player.x : 0));
@@ -113,6 +119,21 @@ BW.Backdrop = {
         const depth = layer.depth != null ? layer.depth : -90 + index;
         const alpha = layer.alpha != null ? layer.alpha : 1;
         let factor = layer.scrollFactor != null ? layer.scrollFactor : 0.2;
+        // 纵向视差：攀爬段需要相机上下移动，默认与横向同速保持旧行为
+        const factorY = layer.scrollFactorY != null ? layer.scrollFactorY : factor;
+
+        // 竖版通屏图（攀爬段井道）：x 钉在屏幕上居中，y 按世界坐标走，
+        // 相机上下移动时看到的本来就是同一张图的不同部位，不存在横向接缝。
+        if (layer.align === 'screen') {
+            const obj = scene.add.image(
+                (camW - imgW) / 2,
+                layer.y || 0,
+                layer.texture
+            ).setOrigin(0, 0).setScale(scale);
+            obj.setScrollFactor(0, factorY).setDepth(depth).setAlpha(alpha);
+            if (layer.tint != null) obj.setTint(layer.tint);
+            return obj;
+        }
 
         // 遮满视口所需的图宽
         const need = camW + factor * span;
@@ -140,7 +161,7 @@ BW.Backdrop = {
             obj.y = layer.y || 0;
         }
 
-        obj.setScrollFactor(factor)
+        obj.setScrollFactor(factor, factorY)
             .setDepth(depth)
             .setAlpha(alpha);
         if (layer.tint != null) obj.setTint(layer.tint);
@@ -199,6 +220,20 @@ BW.Backdrop = {
             if (x < this.sections[i].toX) return i;
         }
         return Math.max(0, this.sections.length - 1);
+    },
+
+    sectionIndexAt(x) {
+        return this._sectionAt(x);
+    },
+
+    sectionAt(index) {
+        return this.sections[index] || null;
+    },
+
+    // 下一段的段型：horizontal 才播走出画面转场，climb/boss 直接硬切
+    nextKind() {
+        const next = this.sections[this.current + 1];
+        return next ? next.kind : null;
     },
 
     // 硬切到指定区间：只显示该区间对应的所有层

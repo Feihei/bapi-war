@@ -126,6 +126,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         };
 
         this._createPlaceholderTextures();
+        this._createStageTextures();
 
         // 跑步循环：源视频前 6 帧是同一姿势的静止段（逐帧差分几乎为 0），
         // 直接 0~11 循环会让角色每轮有一半时间“定住”，因此只取 6~11 的运动帧。
@@ -416,6 +417,69 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         this._iconTexture('icon-soda', 0xf97316, '#fff7ed', '汽');
         this._iconTexture('icon-laxative', 0xa855f7, '#faf5ff', '通');
         this._iconTexture('icon-cleaner', 0x16a34a, '#f0fdf4', '+3');
+
+        g.destroy();
+    }
+
+    /*
+     * 关卡新增环境素材的占位（正式美术到位后改成 load.image 即可，put 逻辑会自动让位）：
+     * - bg-shaft：攀爬段通屏竖图，1280×1600，中间 400px 是电梯井
+     * - hazard-hook：塔吊吊钩头部
+     */
+    _createStageTextures() {
+        const g = this.make.graphics({ x: 0, y: 0, add: false });
+
+        if (!this.textures.exists('bg-shaft')) {
+            const W = 1280;
+            const H = 1600;
+            // 两侧楼体
+            g.fillStyle(0x0d1420, 1);
+            g.fillRect(0, 0, W, H);
+            g.fillStyle(0x172031, 1);
+            g.fillRect(0, 0, 430, H);
+            g.fillRect(850, 0, 430, H);
+
+            // 井道内部
+            g.fillStyle(0x1f2937, 1);
+            g.fillRect(430, 0, 420, H);
+
+            // 导轨
+            g.fillStyle(0x475569, 1);
+            g.fillRect(430, 0, 12, H);
+            g.fillRect(838, 0, 12, H);
+
+            // 脚手架横杆 + 安全网
+            for (let y = 40; y < H; y += 120) {
+                g.fillStyle(0x334155, 1);
+                g.fillRect(430, y, 420, 8);
+                g.fillStyle(0x94a3b8, 0.16);
+                g.fillRect(442, y + 8, 396, 46);
+            }
+
+            // 两侧楼体窗洞
+            g.fillStyle(0x080d16, 1);
+            for (let y = 60; y < H; y += 160) {
+                for (let x = 60; x < 400; x += 110) g.fillRect(x, y, 70, 100);
+                for (let x = 880; x < 1220; x += 110) g.fillRect(x, y, 70, 100);
+            }
+
+            g.generateTexture('bg-shaft', W, H);
+            g.clear();
+        }
+
+        if (!this.textures.exists('hazard-hook')) {
+            // 吊钩：挂钩 + 钩身，48×48，判定圆在中心
+            g.lineStyle(7, 0xcbd5e1, 1);
+            g.beginPath();
+            g.arc(24, 22, 13, Math.PI * 0.95, Math.PI * 2.1);
+            g.strokePath();
+            g.fillStyle(0xe2e8f0, 1);
+            g.fillRect(20, 0, 8, 12);
+            g.fillStyle(0x64748b, 1);
+            g.fillCircle(32, 12, 4);
+            g.generateTexture('hazard-hook', 48, 48);
+            g.clear();
+        }
 
         g.destroy();
     }
