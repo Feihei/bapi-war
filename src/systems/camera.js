@@ -6,11 +6,13 @@ BW.CameraMgr = {
     scene: null,
     worldWidth: BW.CONFIG.worldWidth,
     worldHeight: BW.CONFIG.worldHeight,
+    locked: false,
 
     setup(scene, worldWidth, worldHeight) {
         this.scene = scene;
         this.worldWidth = worldWidth;
         this.worldHeight = worldHeight;
+        this.locked = false;
 
         const cam = scene.cameras.main;
         cam.setBounds(0, 0, worldWidth, worldHeight);
@@ -18,8 +20,20 @@ BW.CameraMgr = {
         cam.scrollY = 0;
     },
 
+    // 场景转场期间锁住镜头，让主角自己走出/走进画面
+    lock() {
+        this.locked = true;
+    },
+
+    unlock() {
+        this.locked = false;
+    },
+
     update(player, delta) {
         const cam = this.scene.cameras.main;
+        cam.scrollY = 0;
+        if (this.locked) return;
+
         const cfg = BW.CONFIG.camera;
         const halfW = cam.width / 2;
         const maxScroll = Math.max(0, this.worldWidth - cam.width);
@@ -31,6 +45,13 @@ BW.CameraMgr = {
         // 帧率无关的 lerp
         const t = 1 - Math.pow(1 - cfg.lerp, delta / 16.6667);
         cam.scrollX = Phaser.Math.Linear(cam.scrollX, target, t);
+    },
+
+    // 转场时直接跳到新位置（黑场期间执行，玩家看不到跳变）
+    jumpTo(scrollX) {
+        const cam = this.scene.cameras.main;
+        const maxScroll = Math.max(0, this.worldWidth - cam.width);
+        cam.scrollX = Phaser.Math.Clamp(scrollX, 0, maxScroll);
         cam.scrollY = 0;
     },
 

@@ -366,35 +366,34 @@
             "top": 0.06,
             "bottom": 0.3
         },
-        "layers": [
+        "sections": [
             {
-                "texture": "bg-site-far",
                 "fromX": 0,
                 "toX": 1600,
-                "scrollFactor": 0.2,
-                "y": 5
+                "layers": [
+                    { "texture": "bg-site-far", "scrollFactor": 0.2, "y": 5 }
+                ]
             },
             {
-                "texture": "bg-site-mid",
                 "fromX": 1600,
                 "toX": 3200,
-                "scrollFactor": 0.35,
-                "y": -120
+                "layers": [
+                    { "texture": "bg-site-mid", "scrollFactor": 0.35, "y": -120 }
+                ]
             },
             {
-                "texture": "bg-structure-mid",
                 "fromX": 3200,
                 "toX": 6400,
-                "scrollFactor": 0.25,
-                "y": -148
+                "layers": [
+                    { "texture": "bg-structure-mid", "scrollFactor": 0.25, "y": -148 }
+                ]
             },
             {
-                "texture": "bg-top-mid",
                 "fromX": 6400,
                 "toX": 9000,
-                "scrollFactor": 0.2,
-                "scale": 0.75,
-                "y": 5
+                "layers": [
+                    { "texture": "bg-top-mid", "scrollFactor": 0.2, "scale": 0.75, "y": 5 }
+                ]
             }
         ]
     },

@@ -16,6 +16,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this.lastCheckpoint = level.checkpoints[0];
         this.isEnding = false;
         this.pendingRespawn = false;
+        this.transition = null;
 
         // 掉落 / 破坏记录：木箱与宝箱不复活（Boss 入口补给除外）
         this.eliteDropped = new Set();
@@ -87,6 +88,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
         this.cameras.main.fadeIn(260, 0, 0, 0);
         this.events.once('shutdown', () => {
+            BW.CameraMgr.unlock();
             BW.Backdrop.teardown();
             this.scene.stop('HudScene');
         });
@@ -95,14 +97,92 @@ BW.GameScene = class GameScene extends Phaser.Scene {
     update(time, delta) {
         if (this.isEnding) return;
 
-        this.inputMgr.update();
-        this.player.update(this.inputMgr.intent, delta, time);
+        if (this.transition) {
+            // 转场期间由场景接管输入，只让主角持续向右走
+            this.player.update(this.transition.intent, delta, time);
+            this._advanceTransition(time);
+        } else {
+            this.inputMgr.update();
+            this.player.update(this.inputMgr.intent, delta, time);
+            this._checkSectionBoundary();
+        }
+
         BW.CameraMgr.update(this.player, delta);
 
         this._updateCheckpoint();
         this._updateSpawnGroups();
         this._updateBossHint();
-        BW.Backdrop.update(this.player.x);
+    }
+
+    // 接近背景区间末尾时接管操作，让主角自动走出画面（Metal Slug 式换场）
+    _checkSectionBoundary() {
+        if (!BW.Backdrop.hasNext()) return;
+
+        const cam = this.cameras.main;
+        const halfW = cam.width / 2;
+        const halfBody = this.player.body.halfWidth;
+        // 预估走出画面所需的距离：锁镜头后主角从跟随位置走到屏幕右侧外
+        const followScreenX = halfW + BW.CONFIG.camera.deadzoneX / 2;
+        const exitDistance = cam.width + halfBody - followScreenX;
+
+        if (this.player.x < BW.Backdrop.sectionEnd() - exitDistance) return;
+
+        this._startSectionTransition(BW.Backdrop.current + 1);
+    }
+
+    _startSectionTransition(nextIndex) {
+        this.transition = {
+            nextIndex,
+            phase: 'exit',
+            intent: {
+                left: false,
+                right: true,
+                jumpPressed: false,
+                jumpHeld: false,
+                shootHeld: false,
+                throwPressed: false,
+                aimUp: false,
+                aimDown: false,
+                dropPressed: false
+            }
+        };
+
+        BW.CameraMgr.lock();
+    }
+
+    _advanceTransition(time) {
+        const cam = this.cameras.main;
+        const tr = this.transition;
+        const body = this.player.body;
+
+        if (tr.phase === 'exit') {
+            // 走到屏幕右侧边缘后淡出，主角在淡出过程中完全离开画面
+            if (this.player.x + body.halfWidth >= cam.scrollX + cam.width - 60) {
+                tr.phase = 'fade';
+                cam.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this._onSectionFaded());
+                cam.fadeOut(220, 0, 0, 0);
+            }
+            return;
+        }
+
+        if (tr.phase === 'enter' && time >= tr.until) {
+            BW.CameraMgr.unlock();
+            this.transition = null;
+        }
+    }
+
+    // 黑场中切换背景并把镜头前跳，让主角从画面左侧重新走入
+    _onSectionFaded() {
+        const cam = this.cameras.main;
+        const tr = this.transition;
+        if (!tr) return;
+
+        BW.Backdrop.setSection(tr.nextIndex);
+        BW.CameraMgr.jumpTo(this.player.x - (this.player.body.halfWidth + 60));
+
+        cam.fadeIn(220, 0, 0, 0);
+        tr.phase = 'enter';
+        tr.until = this.time.now + 450;
     }
 
     // 镜头不回头，玩家也不允许倒退出当前画面。
@@ -447,7 +527,8 @@ BW.GameScene = class GameScene extends Phaser.Scene {
     }
 
     _onPlayerHit() {
-        if (this.isEnding || this.pendingRespawn || this.player.isDead || this.player.isHurt) return;
+        // 转场自动行走期间不可被打断
+        if (this.isEnding || this.pendingRespawn || this.transition || this.player.isDead || this.player.isHurt) return;
         if (this.time.now < this.player.invincibleUntil) return;
 
         const cfg = BW.CONFIG.player;
@@ -755,6 +836,8 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             );
             this._refreshCheckpointChests();
             BW.CameraMgr.snapTo(this.player);
+            // 重生可能回到更靠前的检查点，背景区间跟着玩家位置回退
+            BW.Backdrop.syncTo(this.player.x);
         });
     }
 
