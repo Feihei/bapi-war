@@ -114,13 +114,13 @@
             "triggerX": 0,
             "enemies": [
                 {
-                    "type": "debtCollector",
+                    "type": "demolitionBrute",
                     "x": 950,
                     "patrolLeft": 820,
                     "patrolRight": 1150
                 },
                 {
-                    "type": "debtCollector",
+                    "type": "demolitionBrute",
                     "x": 1250,
                     "patrolLeft": 1150,
                     "patrolRight": 1330
@@ -132,7 +132,7 @@
             "triggerX": 1650,
             "enemies": [
                 {
-                    "type": "debtCollector",
+                    "type": "demolitionBrute",
                     "x": 1850,
                     "patrolLeft": 1700,
                     "patrolRight": 2050
@@ -160,7 +160,7 @@
             "triggerX": 2450,
             "enemies": [
                 {
-                    "type": "debtCollector",
+                    "type": "demolitionBrute",
                     "x": 2650,
                     "patrolLeft": 2500,
                     "patrolRight": 2800
@@ -191,24 +191,10 @@
             "triggerX": 3220,
             "enemies": [
                 {
-                    "type": "pigeon",
-                    "x": 3450,
-                    "y": 290,
-                    "patrolLeft": 3260,
-                    "patrolRight": 3780
-                },
-                {
                     "type": "guard",
                     "x": 3540,
                     "patrolLeft": 3300,
                     "patrolRight": 3760
-                },
-                {
-                    "type": "pigeon",
-                    "x": 3640,
-                    "y": 250,
-                    "patrolLeft": 3400,
-                    "patrolRight": 3860
                 }
             ]
         },
@@ -246,13 +232,6 @@
                     "patrolRight": 5060
                 },
                 {
-                    "type": "pigeon",
-                    "x": 5000,
-                    "y": 300,
-                    "patrolLeft": 4800,
-                    "patrolRight": 5300
-                },
-                {
                     "type": "guard",
                     "x": 5080,
                     "patrolLeft": 4950,
@@ -276,13 +255,6 @@
                     "type": "cleanerLady",
                     "x": 5760,
                     "elite": true
-                },
-                {
-                    "type": "pigeon",
-                    "x": 5900,
-                    "y": 280,
-                    "patrolLeft": 5600,
-                    "patrolRight": 6200
                 },
                 {
                     "type": "deliveryRider",

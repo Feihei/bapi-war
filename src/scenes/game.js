@@ -231,7 +231,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             .setDepth(9).setStrokeStyle(6, 0x94a3b8);
         this.add.rectangle(boss.x, this.level.groundY - 250, 200, 90, 0xf1f5f9)
             .setDepth(9).setStrokeStyle(5, 0x94a3b8);
-        this.add.text(boss.x, this.level.groundY - 300, '巨型抽水马桶（M4）', {
+        this.add.text(boss.x, this.level.groundY - 300, '塔吊吊厕所（M4）', {
             fontFamily: 'Microsoft YaHei, sans-serif',
             fontSize: '26px',
             color: '#e2e8f0'
@@ -786,7 +786,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         const hint = this.add.text(
             this.cameras.main.width / 2,
             150,
-            'Boss 广场 · 巨型抽水马桶（M4 接入）',
+            'Boss 广场 · 塔吊吊厕所（M4 接入）',
             {
                 fontFamily: 'Microsoft YaHei, sans-serif',
                 fontSize: '30px',

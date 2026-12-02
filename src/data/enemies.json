@@ -1,6 +1,7 @@
 {
-    "debtCollector": {
-        "name": "追债人",
+    "demolitionBrute": {
+        "name": "拆迁队壮汉",
+        "archetype": "humanoid",
         "textureKey": "enemy-debt-collector",
         "displayScale": 0.6,
         "bodyWidth": 170,
@@ -19,6 +20,7 @@
     },
     "deliveryRider": {
         "name": "外卖骑手",
+        "archetype": "humanoid",
         "textureKey": "enemy-delivery-rider",
         "displayScale": 0.6,
         "bodyWidth": 150,
@@ -36,6 +38,7 @@
     },
     "cleanerLady": {
         "name": "保洁大妈",
+        "archetype": "humanoid",
         "textureKey": "enemy-cleaner-lady",
         "displayScale": 0.6,
         "bodyWidth": 150,
@@ -58,7 +61,8 @@
         "dropTable": null
     },
     "guard": {
-        "name": "保安",
+        "name": "工地保安",
+        "archetype": "humanoid",
         "textureKey": "enemy-guard",
         "displayScale": 0.6,
         "bodyWidth": 120,
@@ -77,6 +81,7 @@
     },
     "strayDog": {
         "name": "流浪狗",
+        "archetype": "humanoid",
         "textureKey": "enemy-stray-dog",
         "displayScale": 0.55,
         "bodyWidth": 150,
@@ -94,6 +99,7 @@
     },
     "architect": {
         "name": "建筑设计师",
+        "archetype": "humanoid",
         "textureKey": "enemy-architect",
         "displayScale": 0.6,
         "bodyWidth": 110,
@@ -123,6 +129,8 @@
     },
     "pigeon": {
         "name": "鸽子群",
+        "archetype": "humanoid",
+        "retired": true,
         "textureKey": "enemy-pigeon",
         "displayScale": 0.6,
         "bodyWidth": 100,
@@ -133,6 +141,7 @@
         "detectRange": 520,
         "amplitudeY": 60,
         "frequency": 1.2,
+        "heightBand": "mid",
         "alertMs": 200,
         "attackCooldownMs": 2500,
         "hurtMs": 200,

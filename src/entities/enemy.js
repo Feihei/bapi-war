@@ -4,6 +4,16 @@
  * 血量、速度、射程、冷却全部来自 src/data/enemies.json。
  * 新敌人优先继承本类并覆写 _updateIdle / _startAttack / _updateAttack。
  * 状态效果：减速（蓝冰便）与腐蚀持续伤害（绿腐蚀便）也在本类统一处理。
+ *
+ * enemies.json 字段约定（Batch 0 定稿，新增条目照此填写）：
+ *   archetype    "humanoid" | "machine"  人形受击退可挑飞；机械不吃击退、接触即死
+ *   flying       布尔，无重力（空中敌人）
+ *   heightBand   "low" | "mid" | "high"  空中敌人的巡逻高度带，未给 y 时按此解析
+ *   heavy        布尔，不吃击退、不被近战挑飞（机械）
+ *   shieldFront  布尔，正面子弹免伤（保安）
+ *   variant      { hat, prop, outfit }   工人变体的外观差异，同骨架换挂件
+ *   projectile   { kind, ... }           投掷型敌人的弹道配置，kind 查 BW.Projectiles
+ *   retired      布尔，保留类与美术但不参与刷兵（鸽子已退出名册）
  */
 BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, typeKey, placement) {
