@@ -5,8 +5,10 @@
  * - 保洁大妈：站桩蓄力后投掷拖把（抛物线）
  * - 保安：慢速逼近盾击，正面子弹免伤（见 Enemy.hit）
  * - 流浪狗：低矮快速冲刺，坐地射击打不到
- * - 鸽子群：正弦飞行，周期性俯冲
  * - 建筑设计师：近距离挥尺劈砍，中距离掷出回旋丁字尺，脱手期间只会后撤躲避
+ *
+ * 鸽子群已在 Batch 3 按新策划退出名册（含类、ENEMY_ART 行与数据条目），
+ * 工地一线的敌人改由 BW.Worker 的六个变体承接。
  */
 
 // 外卖骑手
@@ -178,77 +180,6 @@ BW.StrayDog = class StrayDog extends BW.Enemy {
     }
 };
 
-// 鸽子群
-BW.Pigeon = class Pigeon extends BW.Enemy {
-    constructor(scene, x, y, placement) {
-        super(scene, x, y, 'pigeon', placement);
-        this._phase = (x % 360) * Math.PI / 180;
-        this._diveTargetY = y;
-    }
-
-    update(time, delta) {
-        if (this.isDying) return;
-
-        // 冷却期飞回悬停高度
-        if (this.state === 'cooldown') {
-            this.stateTime += delta;
-            const dy = this.baseY - this.y;
-            this.body.setVelocityX(0);
-            this.body.setVelocityY(Math.abs(dy) < 12 ? 0 : Math.sign(dy) * 140);
-            if (this.stateTime >= this.stateDuration && Math.abs(dy) < 18) {
-                this._setState('idle');
-            }
-            return;
-        }
-
-        super.update(time, delta);
-    }
-
-    _updateIdle() {
-        // 正弦悬停，同时缓慢向巡逻区中心漂移
-        const t = this.scene.time.now / 1000;
-        this.y = this.baseY + Math.sin(t * this.def.frequency * Math.PI * 2 + this._phase)
-            * this.def.amplitudeY;
-
-        const center = (this.patrolLeft + this.patrolRight) / 2;
-        const dir = this.x < center ? 1 : -1;
-        this._face(dir);
-        this._move(dir * this.def.speed * 0.4);
-        this.body.setVelocityY(0);
-
-        if (this._canSeePlayer()) {
-            this._setState('alert', this.def.alertMs);
-            this.setTint(0xffb4b4);
-        }
-    }
-
-    _startAttack() {
-        this._applyBaseTint();
-        this._setState('attack', 600);
-
-        const player = this.scene.player;
-        if (player) {
-            this._face(player.x >= this.x ? 1 : -1);
-            this._diveTargetY = player.y - 20;
-            this.scene.physics.moveTo(this, player.x, this._diveTargetY, this.def.diveSpeed);
-        }
-    }
-
-    _updateAttack() {
-        if (this.stateTime >= this.stateDuration) {
-            this._setState('cooldown', this.def.attackCooldownMs);
-        }
-    }
-
-    // 俯冲需要更宽的纵向感知
-    _canSeePlayer() {
-        const player = this.scene.player;
-        if (!player || player.isDead) return false;
-        return Math.abs(player.x - this.x) <= this.def.detectRange &&
-            Math.abs(player.y - this.y) <= 380;
-    }
-};
-
 // 建筑设计师（策划案 7.1）
 // 近距离挥尺劈砍（接触判定结算伤害），中距离掷出回旋丁字尺；
 // 尺子脱手期间只会后撤躲避，丁字尺飞回手中后才能再次进攻。
@@ -348,5 +279,4 @@ BW.EnemyTypes.add('deliveryRider', BW.DeliveryRider);
 BW.EnemyTypes.add('cleanerLady', BW.CleanerLady);
 BW.EnemyTypes.add('guard', BW.Guard);
 BW.EnemyTypes.add('strayDog', BW.StrayDog);
-BW.EnemyTypes.add('pigeon', BW.Pigeon);
 BW.EnemyTypes.add('architect', BW.Architect);

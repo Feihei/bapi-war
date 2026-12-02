@@ -11,9 +11,21 @@ const ENEMY_ART = [
     ['enemy-cleaner-lady', 'cleaner-lady', 8, 6, 8, 10],
     ['enemy-guard', 'guard', 8, 6, 8, 10],
     ['enemy-architect', 'architect', 8, 6, 8, 10],
-    ['enemy-stray-dog', 'stray-dog', 6, 6, 12, 12],
-    ['enemy-pigeon', 'pigeon', 6, 6, 10, 12]
+    ['enemy-stray-dog', 'stray-dog', 6, 6, 12, 12]
 ];
+
+/*
+ * 工人 6 变体（Batch 3）：共用一套骨架，只换安全帽与工装色。
+ * 正式美术到位后把下面 6 行并入 ENEMY_ART 即可 —— key 与占位贴图一致，
+ * _createWorkerTextures 里的 put 逻辑会自动让位，代码侧不用改：
+ *
+ *   ['enemy-worker-shovel',   'worker-shovel',   8, 6, 8, 10],
+ *   ['enemy-worker-brick',    'worker-brick',    8, 6, 8, 10],
+ *   ['enemy-worker-drill',    'worker-drill',    8, 6, 8, 10],
+ *   ['enemy-worker-cart',     'worker-cart',     8, 6, 8, 10],
+ *   ['enemy-worker-scaffold', 'worker-scaffold', 8, 6, 8, 10],
+ *   ['enemy-worker-weld',     'worker-weld',     8, 6, 8, 10]
+ */
 
 BW.PreloadScene = class PreloadScene extends Phaser.Scene {
     constructor() {
@@ -127,6 +139,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
 
         this._createPlaceholderTextures();
         this._createStageTextures();
+        this._createWorkerTextures();
 
         // 跑步循环：源视频前 6 帧是同一姿势的静止段（逐帧差分几乎为 0），
         // 直接 0~11 循环会让角色每轮有一半时间“定住”，因此只取 6~11 的运动帧。
@@ -318,19 +331,6 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         put('enemy-stray-dog', 110, 56);
         g.clear();
 
-        // 鸽子群：灰白身体 + 翅膀
-        g.fillStyle(0xcbd5e1, 1);
-        g.fillEllipse(50, 40, 62, 30);
-        g.fillCircle(78, 30, 13);
-        g.fillStyle(0xf59e0b, 1);
-        g.fillTriangle(88, 30, 100, 34, 88, 37);
-        g.fillStyle(0x94a3b8, 1);
-        g.fillEllipse(40, 24, 40, 16);
-        g.fillStyle(0x111827, 1);
-        g.fillCircle(82, 27, 3);
-        put('enemy-pigeon', 100, 64);
-        g.clear();
-
         // 建筑设计师：蓝马甲 + 夹图纸 + 手持丁字尺
         g.fillStyle(0x334155, 1);
         g.fillRoundedRect(30, 86, 15, 26, 6);
@@ -417,6 +417,112 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         this._iconTexture('icon-soda', 0xf97316, '#fff7ed', '汽');
         this._iconTexture('icon-laxative', 0xa855f7, '#faf5ff', '通');
         this._iconTexture('icon-cleaner', 0x16a34a, '#f0fdf4', '+3');
+
+        g.destroy();
+    }
+
+    /*
+     * 工人 6 变体的占位（Batch 3）：
+     * - enemy-worker-<kind>：256×256 共用骨架，只差工装色，物理体 150×210
+     * - worker-hat：安全帽挂件，白色底图 + 运行时 tint（variant.hat 换色）
+     * - enemy-brick：瓦工抛出的砖
+     * 正式美术到位后只要同 key 的图被 load 进来，下面 generateTexture 自动跳过。
+     */
+    _createWorkerTextures() {
+        const g = this.make.graphics({ x: 0, y: 0, add: false });
+
+        // 工装色取自 enemies.json 的 variant.outfit（唯一数据源），这里只管画
+        const WORKERS = Object.keys(BW.DATA.enemies)
+            .map((k) => BW.DATA.enemies[k])
+            .filter((d) => d.textureKey && d.textureKey.indexOf('enemy-worker-') === 0)
+            .map((d) => [d.textureKey, Number(d.variant && d.variant.outfit) || 0x334155]);
+
+        WORKERS.forEach(([key, outfit]) => {
+            if (this.textures.exists(key)) return;
+
+            // 靴
+            g.fillStyle(0x0f172a, 1);
+            g.fillRoundedRect(74, 236, 44, 18, 6);
+            g.fillRoundedRect(138, 236, 44, 18, 6);
+            // 裤腿
+            g.fillStyle(0x334155, 1);
+            g.fillRect(82, 176, 38, 64);
+            g.fillRect(136, 176, 38, 64);
+            // 反光工装
+            g.fillStyle(outfit, 1);
+            g.fillRoundedRect(86, 96, 84, 86, 10);
+            // 反光条
+            g.fillStyle(0xf8fafc, 0.9);
+            g.fillRect(90, 138, 76, 10);
+            g.fillRect(90, 158, 76, 6);
+            // 手臂
+            g.fillStyle(outfit, 1);
+            g.fillRoundedRect(64, 104, 26, 62, 8);
+            g.fillRoundedRect(166, 104, 26, 62, 8);
+            // 手
+            g.fillStyle(0xe8b98f, 1);
+            g.fillCircle(77, 172, 13);
+            g.fillCircle(179, 172, 13);
+            // 脖子 / 头
+            g.fillStyle(0xe8b98f, 1);
+            g.fillRect(116, 84, 24, 16);
+            g.fillCircle(128, 68, 26);
+            // 面部阴影（朝向读得出来）
+            g.fillStyle(0x0f172a, 0.55);
+            g.fillRect(140, 60, 8, 12);
+
+            g.generateTexture(key, 256, 256);
+            g.clear();
+        });
+
+        /*
+         * 安全帽：每个带 variant.hat 的敌人各生成一张「已上色」的贴图。
+         * Canvas 渲染器不支持 setTint，靠 tint 换色在降级情况下会全部变白，
+         * 所以把颜色烘进贴图；正式美术到位时按变体给 hatTexture 即可，
+         * 同 key 的图被 load 进来时这里的生成会自动跳过。
+         */
+        Object.keys(BW.DATA.enemies).forEach((key) => {
+            const v = BW.DATA.enemies[key].variant;
+            if (!v || !v.hat || v.hatTexture) return;
+
+            const texKey = 'worker-hat-' + key;
+            if (this.textures.exists(texKey)) return;
+
+            const color = typeof v.hat === 'string' ? Number(v.hat) : v.hat;
+            const c = Phaser.Display.Color.IntegerToColor(color);
+            const shade = Phaser.Display.Color.GetColor(
+                Math.floor(c.red * 0.68), Math.floor(c.green * 0.68), Math.floor(c.blue * 0.68)
+            );
+
+            // 帽壳（上半圆）+ 帽檐
+            g.fillStyle(color, 1);
+            g.beginPath();
+            g.arc(36, 26, 20, Math.PI, Math.PI * 2);
+            g.fillPath();
+            g.fillRoundedRect(20, 21, 32, 6, 3);
+            g.fillRoundedRect(6, 26, 60, 8, 4);
+            // 檐下阴影 + 帽壳高光
+            g.fillStyle(shade, 1);
+            g.fillRoundedRect(6, 30, 60, 4, 2);
+            g.fillStyle(0xffffff, 0.4);
+            g.fillRect(24, 12, 6, 11);
+            g.fillStyle(0xffffff, 0.22);
+            g.fillRect(32, 10, 4, 13);
+
+            g.generateTexture(texKey, 72, 36);
+            g.clear();
+        });
+
+        if (!this.textures.exists('enemy-brick')) {
+            g.fillStyle(0x9a3412, 1);
+            g.fillRoundedRect(0, 0, 28, 20, 3);
+            g.fillStyle(0xb45309, 1);
+            g.fillRect(3, 3, 22, 6);
+            g.lineStyle(1, 0x7c2d12, 1);
+            g.strokeRect(0.5, 0.5, 27, 19);
+            g.generateTexture('enemy-brick', 28, 20);
+            g.clear();
+        }
 
         g.destroy();
     }

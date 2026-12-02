@@ -1,6 +1,7 @@
 /*
- * 拖把投掷物（策划案 7.1 保洁大妈）
- * 抛物线飞行，lifeMs 后回收；物理参数全部来自 owner.def.projectile。
+ * 抛物线投掷物（策划案 7.1 保洁大妈 / Batch 3 瓦工抛砖）
+ * 物理参数全部来自 owner.def.projectile；贴图与体积也在那里配，
+ * 同一套类服务所有「按弧线飞出去」的投掷物（拖把、砖头……）。
  */
 BW.MopProjectile = class MopProjectile extends Phaser.Physics.Arcade.Sprite {
     constructor(scene) {
@@ -18,7 +19,8 @@ BW.MopProjectile = class MopProjectile extends Phaser.Physics.Arcade.Sprite {
         this.setActive(true);
         this.setVisible(true);
         this.setDepth(24);
-        this.setScale(1.2);
+        this.setTexture(p.textureKey || 'enemy-mop');
+        this.setScale(p.scale != null ? p.scale : 1.2);
         this.setAngle(0);
         this.setAlpha(1);
 
@@ -29,12 +31,13 @@ BW.MopProjectile = class MopProjectile extends Phaser.Physics.Arcade.Sprite {
         } else {
             this.body.setGravityY(0);
         }
-        this.body.setSize(24, 34, true);
+        this.body.setSize(p.bodyWidth || 24, p.bodyHeight || 34, true);
         this.body.setVelocity(
             facing * (p.speedX || 300),
             p.speedY != null ? p.speedY : -420
         );
-        this.setAngularVelocity(facing * 300);
+        // 砖头不翻滚，只有拖把这类长条物给角速度
+        this.setAngularVelocity(p.spin === false ? 0 : facing * 300);
 
         this.scene.time.delayedCall(p.lifeMs || 3000, () => {
             if (this.active) this.disableBody(true, true);

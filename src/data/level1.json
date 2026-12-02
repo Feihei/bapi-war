@@ -52,34 +52,34 @@
             "id": "g1",
             "triggerX": 0,
             "enemies": [
-                { "type": "demolitionBrute", "x": 760, "patrolLeft": 620, "patrolRight": 900 },
-                { "type": "demolitionBrute", "x": 980, "patrolLeft": 900, "patrolRight": 1100 }
+                { "type": "shovelWorker", "x": 760, "patrolLeft": 620, "patrolRight": 940 },
+                { "type": "shovelWorker", "x": 980, "patrolLeft": 900, "patrolRight": 1120 }
             ]
         },
         {
             "id": "g2",
             "triggerX": 1200,
             "enemies": [
-                { "type": "demolitionBrute", "x": 1280, "patrolLeft": 1150, "patrolRight": 1450 },
-                { "type": "deliveryRider", "x": 1500, "patrolLeft": 1400, "patrolRight": 1750 },
-                { "type": "strayDog", "x": 1700, "patrolLeft": 1600, "patrolRight": 1850 }
+                { "type": "shovelWorker", "x": 1290, "patrolLeft": 1150, "patrolRight": 1450 },
+                { "type": "brickWorker", "x": 1560, "patrolLeft": 1420, "patrolRight": 1760 },
+                { "type": "brickWorker", "x": 1780, "patrolLeft": 1650, "patrolRight": 1900 }
             ]
         },
         {
             "id": "g3",
             "triggerX": 1900,
             "enemies": [
-                { "type": "demolitionBrute", "x": 1980, "patrolLeft": 1850, "patrolRight": 2150 },
-                { "type": "cleanerLady", "x": 2250 },
-                { "type": "guard", "x": 2380, "patrolLeft": 2280, "patrolRight": 2550 }
+                { "type": "drillWorker", "x": 1990, "patrolLeft": 1860, "patrolRight": 2160 },
+                { "type": "cartWorker", "x": 2240, "patrolLeft": 2120, "patrolRight": 2420 },
+                { "type": "drillWorker", "x": 2440, "patrolLeft": 2320, "patrolRight": 2560 }
             ]
         },
         {
             "id": "g4",
             "triggerX": 2600,
             "enemies": [
-                { "type": "guard", "x": 2700, "patrolLeft": 2600, "patrolRight": 2900, "elite": true },
-                { "type": "deliveryRider", "x": 2900, "patrolLeft": 2800, "patrolRight": 2980 }
+                { "type": "scaffoldWorker", "x": 2700, "patrolLeft": 2600, "patrolRight": 2860 },
+                { "type": "weldWorker", "x": 2900, "patrolLeft": 2820, "patrolRight": 3000 }
             ]
         },
         {
