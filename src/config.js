@@ -90,7 +90,13 @@ BW.CONFIG = {
         eliteScore: 500,
         eliteTint: 0xffd166,
         // 敌方投掷物池容量（单体物理/行为参数见 enemies.json 的 projectile）
-        mopMaxAlive: 20
+        mopMaxAlive: 20,
+        // 水泥泥浆（7.2）：滞留时长与踩上去的减速强度
+        puddleMs: 2000,
+        puddleSlow: 0.45,
+        puddleSlowMs: 260,
+        // 空中机械的巡逻高度带，相对关卡地面（7.2：不追进狭窄通道）
+        heightBands: { low: 200, mid: 330, high: 470 }
     },
 
     // 近战：厕所吸盘（5.2）

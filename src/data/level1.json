@@ -87,7 +87,7 @@
             "triggerX": 3050,
             "enemies": [
                 { "type": "strayDog", "x": 3150, "patrolLeft": 3050, "patrolRight": 3300 },
-                { "type": "cleanerLady", "x": 3260 },
+                { "type": "cleanerLady", "x": 3180 },
                 { "type": "architect", "x": 3300, "y": 1270, "patrolLeft": 3160, "patrolRight": 3460 }
             ]
         },
@@ -97,6 +97,7 @@
             "enemies": [
                 { "type": "demolitionBrute", "x": 4000, "patrolLeft": 3800, "patrolRight": 4300 },
                 { "type": "guard", "x": 4150, "patrolLeft": 4000, "patrolRight": 4350 },
+                { "type": "deliveryRider", "x": 4300, "patrolLeft": 4200, "patrolRight": 4380 },
                 { "type": "architect", "x": 3700, "y": 1140, "patrolLeft": 3540, "patrolRight": 3830 }
             ]
         },
@@ -104,28 +105,34 @@
             "id": "g7",
             "triggerX": 4800,
             "enemies": [
-                { "type": "deliveryRider", "x": 4900, "patrolLeft": 4800, "patrolRight": 5150 },
-                { "type": "strayDog", "x": 5000, "patrolLeft": 4850, "patrolRight": 5150 },
-                { "type": "cleanerLady", "x": 5100 },
-                { "type": "architect", "x": 4970, "y": 1270, "patrolLeft": 4910, "patrolRight": 5220 }
+                { "type": "cementMixer", "x": 4900, "patrolLeft": 4560, "patrolRight": 5180, "elite": true },
+                { "type": "cameraDrone", "x": 5000, "y": 1080, "patrolLeft": 4700, "patrolRight": 5150 }
             ]
         },
         {
             "id": "g8",
             "triggerX": 5600,
             "enemies": [
-                { "type": "guard", "x": 5700, "patrolLeft": 5600, "patrolRight": 5950, "elite": true },
-                { "type": "demolitionBrute", "x": 5800, "patrolLeft": 5600, "patrolRight": 5950 },
-                { "type": "architect", "x": 5800, "y": 1010, "patrolLeft": 5760, "patrolRight": 6020 }
+                { "type": "surveyDrone", "x": 5650, "y": 1040, "patrolLeft": 5400, "patrolRight": 6050 },
+                { "type": "strayDog", "x": 5700, "patrolLeft": 5600, "patrolRight": 5950 },
+                { "type": "cleanerLady", "x": 5820 }
             ]
         },
         {
             "id": "g9",
             "triggerX": 6400,
             "enemies": [
-                { "type": "cleanerLady", "x": 6450 },
-                { "type": "deliveryRider", "x": 6600, "patrolLeft": 6400, "patrolRight": 6750 },
-                { "type": "strayDog", "x": 6700, "patrolLeft": 6500, "patrolRight": 6800 }
+                { "type": "roadRoller", "x": 6500, "patrolLeft": 6240, "patrolRight": 6780, "elite": true },
+                { "type": "architect", "x": 6400, "y": 1270, "patrolLeft": 6380, "patrolRight": 6620 }
+            ]
+        },
+        {
+            "id": "g10",
+            "triggerX": 6820,
+            "enemies": [
+                { "type": "cameraDrone", "x": 6900, "y": 1150, "patrolLeft": 6860, "patrolRight": 7130 },
+                { "type": "craneBasket", "x": 6970, "y": 1020, "patrolLeft": 6870, "patrolRight": 7120 },
+                { "type": "surveyDrone", "x": 7060, "y": 900, "patrolLeft": 6880, "patrolRight": 7130 }
             ]
         }
     ],

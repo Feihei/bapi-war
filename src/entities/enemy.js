@@ -203,6 +203,13 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
             return;
         }
 
+        // 重型机械只走实心地面：快到临边先掉头，不追进缺口
+        if (this.def.heavy && this._atLedge()) {
+            this.body.setVelocityX(0);
+            this._turn();
+            return;
+        }
+
         this._move(this.facing * this.def.speed);
 
         const hitPatrolBound =
@@ -222,7 +229,7 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
 
     // 巡逻 / 待机时被低矮障碍挡住：起跳翻越（木箱、宝箱高约 96px）
     _tryHop() {
-        if (this.def.flying) return false;
+        if (this.def.flying || this.def.heavy) return false;
         const now = this.scene.time.now;
         if (now < this.hopReadyAt) return false;
         if (!(this.body.blocked.down || this.body.touching.down)) return false;
@@ -230,6 +237,18 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.hopReadyAt = now + 700;
         this.body.setVelocityY(-680);
         return true;
+    }
+
+    /*
+     * 临边探测：朝向前方脚下那一小段里没有静态碰撞体，就认为前面是缺口。
+     * 重型机械靠这个在楼层边缘掉头（策划案 7.2：不给跳跃与爬梯行为）。
+     */
+    _atLedge() {
+        if (this.def.flying || !this.body) return false;
+        const body = this.body;
+        const probeX = this.x + this.facing * (body.halfWidth + 10);
+        const hits = this.scene.physics.overlapRect(probeX - 5, body.bottom + 4, 10, 18, false, true);
+        return !hits || hits.length === 0;
     }
 
     _startAttack() {
@@ -314,12 +333,17 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         }
 
         if (!opts.silent) {
-            this._setState('hurt', this.def.hurtMs || 250);
-            const direction = this.x >= fromX ? 1 : -1;
-            this.body.setVelocity(
-                direction * BW.CONFIG.enemy.knockbackX,
-                BW.CONFIG.enemy.knockbackY
-            );
+            if (this.def.heavy) {
+                // 机械敌人：不吃击退、不进入受击位移，只把速度清掉做一次短暂顿挫
+                this.body.setVelocityX(0);
+            } else {
+                this._setState('hurt', this.def.hurtMs || 250);
+                const direction = this.x >= fromX ? 1 : -1;
+                this.body.setVelocity(
+                    direction * BW.CONFIG.enemy.knockbackX,
+                    BW.CONFIG.enemy.knockbackY
+                );
+            }
         }
 
         this.setTintFill(0xffffff);

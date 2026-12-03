@@ -140,6 +140,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         this._createPlaceholderTextures();
         this._createStageTextures();
         this._createWorkerTextures();
+        this._createMachineTextures();
 
         // 跑步循环：源视频前 6 帧是同一姿势的静止段（逐帧差分几乎为 0），
         // 直接 0~11 循环会让角色每轮有一半时间“定住”，因此只取 6~11 的运动帧。
@@ -522,6 +523,169 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
             g.lineStyle(1, 0x7c2d12, 1);
             g.strokeRect(0.5, 0.5, 27, 19);
             g.generateTexture('enemy-brick', 28, 20);
+            g.clear();
+        }
+
+        g.destroy();
+    }
+
+    /*
+     * 机械敌人与它们招式的占位（Batch 4）：
+     * - enemy-cement-mixer / enemy-road-roller：256×256，物理体 200×168 / 210×150
+     * - enemy-camera-drone / enemy-survey-drone / enemy-crane-basket：192×192
+     * - enemy-cement（水泥浆）/ puddle-cement（泥浆滩）/ hazard-scan（扫描线）
+     * 正式美术到位后同 key 的图被 load 进来，下面会自动跳过。
+     */
+    _createMachineTextures() {
+        const g = this.make.graphics({ x: 0, y: 0, add: false });
+        const need = (key) => !this.textures.exists(key);
+
+        // 小型搅拌机：橙黄机身 + 倾斜滚筒 + 履带
+        if (need('enemy-cement-mixer')) {
+            // 履带
+            g.fillStyle(0x1f2937, 1);
+            g.fillRoundedRect(24, 206, 208, 40, 12);
+            g.fillStyle(0x475569, 1);
+            for (let i = 0; i < 6; i++) g.fillCircle(50 + i * 32, 226, 11);
+            // 底盘
+            g.fillStyle(0xb45309, 1);
+            g.fillRoundedRect(36, 150, 184, 62, 10);
+            // 滚筒（斜置圆筒）
+            g.fillStyle(0xf59e0b, 1);
+            g.fillRoundedRect(58, 92, 128, 78, 26);
+            g.fillStyle(0xfbbf24, 1);
+            g.fillRoundedRect(70, 100, 104, 26, 13);
+            // 出料口
+            g.fillStyle(0x475569, 1);
+            g.fillTriangle(186, 120, 236, 108, 236, 152);
+            // 描边
+            g.lineStyle(5, 0x0f172a, 1);
+            g.strokeRoundedRect(36, 150, 184, 62, 10);
+            g.strokeRoundedRect(58, 92, 128, 78, 26);
+            g.generateTexture('enemy-cement-mixer', 256, 256);
+            g.clear();
+        }
+
+        // 压路机：前滚筒 + 车身 + 顶部驾驶棚（弱点）
+        if (need('enemy-road-roller')) {
+            // 滚筒
+            g.fillStyle(0x94a3b8, 1);
+            g.fillRoundedRect(28, 176, 108, 76, 16);
+            g.fillStyle(0xcbd5e1, 1);
+            g.fillRoundedRect(38, 186, 88, 22, 11);
+            // 车身
+            g.fillStyle(0x15803d, 1);
+            g.fillRoundedRect(112, 150, 118, 98, 12);
+            // 驾驶棚（弱点区）
+            g.fillStyle(0xfacc15, 1);
+            g.fillRoundedRect(126, 106, 92, 54, 10);
+            g.fillStyle(0x0ea5e9, 1);
+            g.fillRect(136, 116, 72, 30);
+            // 轮子
+            g.fillStyle(0x1f2937, 1);
+            g.fillCircle(196, 236, 20);
+            // 描边
+            g.lineStyle(5, 0x0f172a, 1);
+            g.strokeRoundedRect(28, 176, 108, 76, 16);
+            g.strokeRoundedRect(112, 150, 118, 98, 12);
+            g.strokeRoundedRect(126, 106, 92, 54, 10);
+            g.generateTexture('enemy-road-roller', 256, 256);
+            g.clear();
+        }
+
+        // 航拍无人机：四旋翼 + 相机吊舱
+        if (need('enemy-camera-drone')) {
+            g.fillStyle(0xe2e8f0, 1);
+            g.fillRoundedRect(56, 148, 80, 34, 14);
+            g.fillStyle(0x334155, 1);
+            g.fillRoundedRect(66, 156, 60, 16, 8);
+            // 机臂与旋翼
+            g.lineStyle(6, 0x94a3b8, 1);
+            g.lineBetween(70, 152, 34, 118);
+            g.lineBetween(122, 152, 158, 118);
+            g.fillStyle(0xcbd5e1, 0.85);
+            g.fillEllipse(30, 114, 52, 12);
+            g.fillEllipse(162, 114, 52, 12);
+            // 相机
+            g.fillStyle(0x0f172a, 1);
+            g.fillCircle(96, 186, 16);
+            g.fillStyle(0x38bdf8, 1);
+            g.fillCircle(96, 186, 7);
+            g.generateTexture('enemy-camera-drone', 192, 192);
+            g.clear();
+        }
+
+        // 测绘无人机：机身更方，红色镜头
+        if (need('enemy-survey-drone')) {
+            g.fillStyle(0x94a3b8, 1);
+            g.fillRoundedRect(50, 146, 92, 38, 10);
+            g.fillStyle(0x1e293b, 1);
+            g.fillRoundedRect(60, 154, 72, 20, 6);
+            g.lineStyle(6, 0x64748b, 1);
+            g.lineBetween(62, 150, 26, 116);
+            g.lineBetween(130, 150, 166, 116);
+            g.fillStyle(0xcbd5e1, 0.85);
+            g.fillEllipse(22, 112, 50, 12);
+            g.fillEllipse(170, 112, 50, 12);
+            // 红色扫描镜头
+            g.fillStyle(0x450a0a, 1);
+            g.fillCircle(96, 184, 17);
+            g.fillStyle(0xef4444, 1);
+            g.fillCircle(96, 184, 9);
+            g.generateTexture('enemy-survey-drone', 192, 192);
+            g.clear();
+        }
+
+        // 塔吊吊篮：吊索 + 篮体 + 里面一捆钢筋
+        if (need('enemy-crane-basket')) {
+            g.lineStyle(4, 0x94a3b8, 1);
+            g.lineBetween(96, 0, 96, 96);
+            g.fillStyle(0x64748b, 1);
+            g.fillRoundedRect(20, 96, 152, 96, 8);
+            g.fillStyle(0x475569, 1);
+            g.fillRect(26, 120, 140, 8);
+            g.fillRect(26, 152, 140, 8);
+            // 篮内钢筋
+            g.fillStyle(0xb45309, 1);
+            for (let i = 0; i < 5; i++) g.fillRect(40 + i * 22, 100, 8, 86);
+            g.lineStyle(5, 0x0f172a, 1);
+            g.strokeRoundedRect(20, 96, 152, 96, 8);
+            g.generateTexture('enemy-crane-basket', 192, 192);
+            g.clear();
+        }
+
+        // 水泥浆：灰白团块
+        if (need('enemy-cement')) {
+            g.fillStyle(0xd6d3d1, 1);
+            g.fillCircle(20, 18, 16);
+            g.fillCircle(11, 21, 10);
+            g.fillCircle(29, 21, 10);
+            g.fillStyle(0xa8a29e, 1);
+            g.fillCircle(16, 22, 6);
+            g.generateTexture('enemy-cement', 40, 34);
+            g.clear();
+        }
+
+        // 泥浆滩：扁平的灰绿一滩
+        if (need('puddle-cement')) {
+            g.fillStyle(0xa8a29e, 0.85);
+            g.fillEllipse(80, 14, 156, 26);
+            g.fillStyle(0xd6d3d1, 0.9);
+            g.fillEllipse(72, 10, 96, 14);
+            g.generateTexture('puddle-cement', 160, 28);
+            g.clear();
+        }
+
+        // 扫描线：红色激光束，两端更亮
+        if (need('hazard-scan')) {
+            g.fillStyle(0xef4444, 0.85);
+            g.fillRect(0, 5, 220, 8);
+            g.fillStyle(0xfecaca, 1);
+            g.fillRect(0, 7, 220, 3);
+            g.fillStyle(0xffffff, 0.9);
+            g.fillCircle(6, 9, 5);
+            g.fillCircle(214, 9, 5);
+            g.generateTexture('hazard-scan', 220, 18);
             g.clear();
         }
 

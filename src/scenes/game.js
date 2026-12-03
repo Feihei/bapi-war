@@ -56,7 +56,9 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this.enemyGroup = this.physics.add.group({ runChildUpdate: true });
         this.enemyBulletGroup = this.physics.add.group({
             classType: BW.MopProjectile,
-            maxSize: BW.CONFIG.enemy.mopMaxAlive
+            maxSize: BW.CONFIG.enemy.mopMaxAlive,
+            // 水泥浆要在自己的 update 里做落地判定
+            runChildUpdate: true
         });
         this.boomerangGroup = this.physics.add.group({
             classType: BW.Boomerang,
@@ -85,6 +87,14 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         });
         // 塔身基座：Boss 的弱点靶子，只吃子弹，不参与接触判定
         this.bossBaseGroup = this.physics.add.staticGroup();
+        // 水泥泥浆：只减速不致死，踩上去挪不动
+        this.puddleGroup = this.physics.add.staticGroup();
+        // 水泥浆本体单独一池：它要靠地形碰撞判落地，不能和穿地形的拖把/砖块共用
+        this.cementGroup = this.physics.add.group({
+            classType: BW.CementBlob,
+            maxSize: 10,
+            runChildUpdate: true
+        });
 
         this.player = new BW.Player(
             this,
@@ -133,6 +143,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this._updateBackdropByPlayer();
         this._updateCheckpoint();
         this._cleanupFallenEnemies();
+        this._expirePuddles(time);
         this._updateSpawnGroups();
         this._updateBossHint();
     }
@@ -404,13 +415,31 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             enemy.dropKey = group.id + '#' + index;
             group.enemies.push(enemy);
             this.enemyGroup.add(enemy);
+
+            // Arcade Group.add 会用组默认值盖掉构造期的物理设置（Batch 2 踩过的坑），
+            // 空中敌人入组后要把重力重新关掉，否则一进 alert/attack 就往下掉。
+            if (enemy.def.flying && enemy.body) {
+                enemy.body.setAllowGravity(false);
+                enemy.body.setVelocityY(0);
+            }
         });
     }
 
     _createEnemy(placement) {
-        const y = placement.y != null ? placement.y : this.level.groundY;
         const Cls = BW.EnemyTypes.get(placement.type);
-        return Cls ? new Cls(this, placement.x, y, placement) : null;
+        if (!Cls) return null;
+
+        // 空中敌人没给 y 时按高度带解析（low / mid / high 相对地面）
+        const def = BW.DATA.enemies[placement.type] || {};
+        let y = placement.y;
+        if (y == null) {
+            const bands = BW.CONFIG.enemy.heightBands || {};
+            y = (def.flying && def.heightBand && bands[def.heightBand] != null)
+                ? this.level.groundY - bands[def.heightBand]
+                : this.level.groundY;
+        }
+
+        return new Cls(this, placement.x, y, placement);
     }
 
     // 重生：清空场上敌人与敌方投掷物，按检查点重置本段刷兵
@@ -425,6 +454,8 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this.boomerangGroup.clear(true, true);
         this.bottleGroup.clear(true, true);
         this.pickupGroup.clear(true, true);
+        this.puddleGroup.clear(true, true);
+        this.cementGroup.clear(true, true);
         this._clearPools();
 
         const cpX = this.lastCheckpoint.x;
@@ -532,6 +563,96 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
     clearBossHazards() {
         if (this.bossHazardGroup) this.bossHazardGroup.clear(true, true);
+    }
+
+    // ---------- 机械敌人的招式支撑 ----------
+
+    /*
+     * 机械敌人的临时危险物（扫描线 / 投下的钢筋与砖）：
+     * 和 Boss 招式共用一组 —— 都是碰到即死、且重生时统一清空。
+     */
+    spawnEnemyHazard(cfg) {
+        return this.spawnBossHazard(cfg);
+    }
+
+    // 落点阴影预警：先在地上画一圈影子，再落东西（无人机投砖 / 吊篮投钢筋）
+    warnShadow(x, groundY, width, ms, onDone) {
+        const shadow = this.add.ellipse(x, groundY - 8, width, 16, 0x000000, 0.38)
+            .setDepth(6);
+        this.tweens.add({
+            targets: shadow,
+            scaleX: 0.55,
+            scaleY: 0.55,
+            alpha: 0.7,
+            duration: ms,
+            ease: 'Quad.easeIn',
+            onComplete: () => {
+                shadow.destroy();
+                if (onDone) onDone();
+            }
+        });
+    }
+
+    // 往下找第一个静态面（地板 / 平台顶），空中敌人投东西前用来定位落点
+    surfaceYAt(x, fromY) {
+        for (let y = fromY; y < fromY + 1200; y += 14) {
+            const hits = this.physics.overlapRect(x - 5, y, 10, 10, false, true);
+            if (hits && hits.length) return y;
+        }
+        return null;
+    }
+
+    // 水泥泥浆：落点留 2s 减速滩，只减速不致死
+    spawnCementPool(x, y) {
+        const near = this.puddleGroup.getChildren().find(
+            (p) => Number.isFinite(p.expireAt) && Math.abs(p.x - x) < 72 && Math.abs(p.y - y) < 20
+        );
+        if (near) {
+            near.expireAt = this.time.now + BW.CONFIG.enemy.puddleMs;
+            near.setAlpha(0.9);
+            return;
+        }
+
+        const pool = this.puddleGroup.create(x, y, 'puddle-cement');
+        pool.setDepth(7).setAlpha(0.9);
+        pool.body.setSize(150, 18);
+        pool.body.updateFromGameObject();
+        pool.expireAt = this.time.now + BW.CONFIG.enemy.puddleMs;
+
+        this.tweens.add({
+            targets: pool,
+            scaleX: { from: 0.4, to: 1 },
+            scaleY: { from: 0.5, to: 1 },
+            duration: 160,
+            ease: 'Quad.easeOut'
+        });
+    }
+
+    _expirePuddles(time) {
+        this.puddleGroup.getChildren().slice().forEach((pool) => {
+            if (time < pool.expireAt) return;
+            this.tweens.add({
+                targets: pool,
+                alpha: 0,
+                duration: 220,
+                onComplete: () => pool.destroy()
+            });
+            pool.expireAt = Infinity;
+        });
+    }
+
+    // 坠机爆炸：只伤敌人，不伤玩家（策划案 7.2）
+    enemyExplosion(x, y, radius, damage) {
+        this._showBurst(x, y, radius, 0xfb923c);
+        this.cameras.main.shake(180, 0.006);
+        if (BW.SoundMgr && BW.SoundMgr.play) BW.SoundMgr.play('explode');
+
+        this.enemyGroup.getChildren().slice().forEach((enemy) => {
+            if (!enemy.active || enemy.isDying || enemy === this.boss) return;
+            const dist = Phaser.Math.Distance.Between(x, y, enemy.x, enemy.y - 30);
+            if (dist > radius) return;
+            enemy.hit(damage, x, { impactY: y, source: 'droneCrash' });
+        });
     }
 
     onBossDamaged(boss, amount, weak) {
@@ -665,7 +786,14 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         );
 
         this.physics.add.collider(this.enemyGroup, this.solidGroup);
-        this.physics.add.collider(this.enemyGroup, this.oneWayGroup);
+        // 重型机械不走单向平台：它们只在地面推进，被 130px 高的矮平台顶住会一直原地打转
+        this.physics.add.collider(
+            this.enemyGroup,
+            this.oneWayGroup,
+            null,
+            (enemy) => !(enemy.def && enemy.def.heavy),
+            this
+        );
         this.physics.add.collider(this.player, this.crateGroup);
         this.physics.add.collider(this.enemyGroup, this.crateGroup);
 
@@ -760,6 +888,25 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         );
         this.physics.add.overlap(this.bottleGroup, this.enemyGroup, (bottle) => {
             if (bottle.active) bottle.explode();
+        });
+
+        // 水泥浆：落地成滩；砸到玩家算一次命中
+        this.physics.add.collider(this.cementGroup, this.solidGroup, (blob) => blob.land());
+        this.physics.add.collider(this.cementGroup, this.oneWayGroup, (blob) => blob.land());
+        this.physics.add.overlap(this.player, this.cementGroup, (player, blob) => {
+            if (!blob.active) return;
+            blob.land();
+            this._onPlayerHit();
+        });
+
+        // 水泥泥浆：踩上去减速（只减速，不结算伤害）
+        // 判定要求脚底与滩面同一层，否则站在平台下方也会被上层平台的泥浆蹭到
+        this.physics.add.overlap(this.player, this.puddleGroup, (player, pool) => {
+            if (Math.abs(player.body.bottom - pool.y) > 34) return;
+            this.player.applySlow(
+                BW.CONFIG.enemy.puddleSlow,
+                BW.CONFIG.enemy.puddleSlowMs
+            );
         });
         this.physics.add.overlap(
             this.player,

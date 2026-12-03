@@ -45,6 +45,9 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
 
         this.groundOneWayTime = -Infinity;
         this.invincibleUntil = 0;
+        // 水泥泥浆减速（不致死，踩上去挪不动）
+        this.slowUntil = 0;
+        this.slowFactor = 1;
         this.isDead = false;
         this.isHurt = false;
         this.shootUntil = 0;
@@ -92,7 +95,9 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
 
         // 坐地时用挪屁股速度，与 4 帧屈膝循环的节奏匹配
         const onGround = body.blocked.down || body.touching.down;
-        const speed = cfg.moveSpeed * (this.aim === 'sit' && onGround ? cfg.sitMoveScale : 1);
+        const slow = this.scene.time.now < this.slowUntil ? this.slowFactor : 1;
+        const speed = cfg.moveSpeed * slow
+            * (this.aim === 'sit' && onGround ? cfg.sitMoveScale : 1);
         let targetVx = 0;
         if (intent.left && !intent.right) {
             targetVx = -speed;
@@ -421,6 +426,13 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
         this.meleeNeedsRelease = false;
     }
 
+    // 水泥泥浆减速：刷新时长不叠加，取更慢的一档
+    applySlow(factor, durationMs) {
+        if (this.isDead) return;
+        this.slowFactor = Math.min(this.slowFactor === 1 ? factor : this.slowFactor, factor);
+        this.slowUntil = this.scene.time.now + durationMs;
+    }
+
     _updateBlink(time) {
         if (time < this.invincibleUntil) {
             this.setAlpha(Math.floor(time / 80) % 2 === 0 ? 1 : 0.35);
@@ -455,6 +467,8 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
         this.fireCooldown = 0;
         this.groundOneWayTime = -Infinity;
         this.invincibleUntil = time + BW.CONFIG.player.respawnInvincibleMs;
+        this.slowUntil = 0;
+        this.slowFactor = 1;
         this.resetWeapons();
         this.registry.set('cleanerAmmo', BW.CONFIG.cleaner.initial);
     }
