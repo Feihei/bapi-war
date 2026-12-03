@@ -9,9 +9,10 @@
  *   scaffold 跳砸   起跳砸地，落地冲击波只打地面单位，离开落点即安全
  *   weld     焊接   站桩扇形喷射，射程短、不移动，绕后或退开即可
  *
- * 外观：本体走各自 textureKey（正式美术到位前是程序化占位），
- * 安全帽是独立 sprite 挂在头顶（variant.hat 换色），不整身 tint，
- * 这样受击白闪 / 精英描边不会把帽子一起染掉。
+ * 外观：本体走各自 textureKey（正式美术到位前是程序化占位）。
+ * 正式美术只出 melee / ranged 两套骨架，且画里已经带黄安全帽，
+ * 所以变体标识改成挂在胸口的工牌（独立 sprite、按 variant.badge 预生成上色贴图），
+ * 不再叠第二顶帽子，也不整身 tint —— 受击白闪 / 精英描边不会把工牌一起染掉。
  */
 
 // 招式高度统一按「玩家可躲」倒算：跳跃最高抬升 136px，玩家身体高约 138px。
@@ -24,47 +25,48 @@ BW.Worker = class Worker extends BW.Enemy {
         this._airborne = false;
         this._flame = null;
         this._flameTween = null;
-        this._createHat();
+        this._createBadge();
     }
 
     update(time, delta) {
         super.update(time, delta);
-        this._syncHat();
+        this._syncBadge();
     }
 
-    // ---------- 安全帽挂件 ----------
+    // ---------- 工牌挂件 ----------
 
-    _createHat() {
+    _createBadge() {
         const v = this.def.variant || {};
-        if (!v.hat) return;
+        if (!v.badge) return;
 
-        // 优先用变体专属贴图（preload 按 variant.hat 上色生成），退回通用白帽
-        const keys = [v.hatTexture, 'worker-hat-' + this.typeKey, 'worker-hat'];
+        // 优先用变体专属贴图（preload 按 variant.badge 上色生成），退回通用白牌
+        const keys = [v.badgeTexture, 'worker-badge-' + this.typeKey, 'worker-badge'];
         const key = keys.find((k) => k && this.scene.textures.exists(k));
         if (!key) return;
 
-        this._hat = this.scene.add.image(this.x, this.y, key)
-            .setOrigin(0.5, 1)
+        this._badge = this.scene.add.image(this.x, this.y, key)
+            .setOrigin(0.5, 0.5)
             .setDepth(this.depth + 1)
-            .setScale(this.scaleX * (v.hatScale || 1));
+            .setScale(this.scaleX * (v.badgeScale || 1));
     }
 
-    _hatY() {
+    _badgeXY() {
         const v = this.def.variant || {};
-        // variant.hatY 用于贴图比例与 bodyHeight 不一致的敌人（如拆迁队壮汉沿用旧图），
-        // 单位是世界像素；缺省时按物理体高度推算头顶，脚底对齐原点。
-        if (v.hatY != null) return this.y - v.hatY;
-        return this.y - this.def.bodyHeight * this.scaleY + (v.hatLift || 8);
+        // badgeY 是「离脚底多高」，单位世界像素；缺省按物理体高度的 62% 取胸口位置。
+        // 贴图比例与 bodyHeight 不一致的敌人（拆迁队壮汉沿用旧图）才需要显式给。
+        const y = this.y - (v.badgeY != null ? v.badgeY : this.def.bodyHeight * this.scaleY * 0.62);
+        const x = this.x + this.facing * (v.badgeX != null ? v.badgeX : 10) * this.scaleX;
+        return { x, y };
     }
 
-    _syncHat() {
-        if (!this._hat || !this._hat.active) return;
-        const v = this.def.variant;
-        this._hat.x = this.x + this.facing * (v.hatX || 0);
-        this._hat.y = this._hatY();
-        this._hat.setFlipX(this.flipX);
-        this._hat.alpha = this.alpha;
-        this._hat.angle = this.angle;
+    _syncBadge() {
+        if (!this._badge || !this._badge.active) return;
+        const pos = this._badgeXY();
+        this._badge.x = pos.x;
+        this._badge.y = pos.y;
+        this._badge.setFlipX(this.flipX);
+        this._badge.alpha = this.alpha;
+        this._badge.angle = this.angle;
     }
 
     // ---------- 攻击框架 ----------
@@ -201,29 +203,29 @@ BW.Worker = class Worker extends BW.Enemy {
 
     _die(opts) {
         this._stopFlame();
-        const hat = this._hat;
-        this._hat = null;
+        const badge = this._badge;
+        this._badge = null;
 
         super._die(opts);
 
-        if (hat && hat.active) {
+        if (badge && badge.active) {
             this.scene.tweens.add({
-                targets: hat,
+                targets: badge,
                 alpha: 0,
-                y: hat.y - 24,
+                y: badge.y - 24,
                 angle: this.facing * 20,
                 duration: BW.CONFIG.enemy.deathDurationMs,
                 ease: 'Quad.easeOut',
-                onComplete: () => hat.destroy()
+                onComplete: () => badge.destroy()
             });
         }
     }
 
     destroy(fromScene) {
         this._stopFlame();
-        if (this._hat) {
-            this._hat.destroy();
-            this._hat = null;
+        if (this._badge) {
+            this._badge.destroy();
+            this._badge = null;
         }
         super.destroy(fromScene);
     }

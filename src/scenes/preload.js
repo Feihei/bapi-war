@@ -424,7 +424,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
     /*
      * 工人 6 变体的占位（Batch 3）：
      * - enemy-worker-<kind>：256×256 共用骨架，只差工装色，物理体 150×210
-     * - worker-hat：安全帽挂件，白色底图 + 运行时 tint（variant.hat 换色）
+     * - worker-badge-<typeKey>：胸口工牌挂件，颜色按 variant.badge 烘进贴图
      * - enemy-brick：瓦工抛出的砖
      * 正式美术到位后只要同 key 的图被 load 进来，下面 generateTexture 自动跳过。
      */
@@ -476,40 +476,41 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         });
 
         /*
-         * 安全帽：每个带 variant.hat 的敌人各生成一张「已上色」的贴图。
-         * Canvas 渲染器不支持 setTint，靠 tint 换色在降级情况下会全部变白，
-         * 所以把颜色烘进贴图；正式美术到位时按变体给 hatTexture 即可，
-         * 同 key 的图被 load 进来时这里的生成会自动跳过。
+         * 工牌：每个带 variant.badge 的敌人各生成一张「已上色」的贴图。
+         * 正式美术只出 melee / ranged 两套骨架、画里已经带黄安全帽，
+         * 所以变体标识放在胸口的工牌上，不再叠第二顶帽子。
+         * Canvas 渲染器不支持 setTint，颜色直接烘进贴图；
+         * 正式美术要覆盖时按变体给 badgeTexture 即可，同 key 会跳过生成。
          */
         Object.keys(BW.DATA.enemies).forEach((key) => {
             const v = BW.DATA.enemies[key].variant;
-            if (!v || !v.hat || v.hatTexture) return;
+            if (!v || !v.badge || v.badgeTexture) return;
 
-            const texKey = 'worker-hat-' + key;
+            const texKey = 'worker-badge-' + key;
             if (this.textures.exists(texKey)) return;
 
-            const color = typeof v.hat === 'string' ? Number(v.hat) : v.hat;
-            const c = Phaser.Display.Color.IntegerToColor(color);
-            const shade = Phaser.Display.Color.GetColor(
-                Math.floor(c.red * 0.68), Math.floor(c.green * 0.68), Math.floor(c.blue * 0.68)
-            );
+            const color = typeof v.badge === 'string' ? Number(v.badge) : v.badge;
 
-            // 帽壳（上半圆）+ 帽檐
+            // 挂绳夹
+            g.fillStyle(0x0f172a, 1);
+            g.fillRoundedRect(20, 0, 8, 8, 2);
+            // 卡片
+            g.fillStyle(0xf1f5f9, 1);
+            g.fillRoundedRect(2, 7, 44, 27, 4);
+            // 顶部色条（变体标识色）
             g.fillStyle(color, 1);
-            g.beginPath();
-            g.arc(36, 26, 20, Math.PI, Math.PI * 2);
-            g.fillPath();
-            g.fillRoundedRect(20, 21, 32, 6, 3);
-            g.fillRoundedRect(6, 26, 60, 8, 4);
-            // 檐下阴影 + 帽壳高光
-            g.fillStyle(shade, 1);
-            g.fillRoundedRect(6, 30, 60, 4, 2);
-            g.fillStyle(0xffffff, 0.4);
-            g.fillRect(24, 12, 6, 11);
-            g.fillStyle(0xffffff, 0.22);
-            g.fillRect(32, 10, 4, 13);
+            g.fillRoundedRect(2, 7, 44, 11, { tl: 4, tr: 4, bl: 0, br: 0 });
+            // 头像位 + 两行文字
+            g.fillStyle(color, 0.85);
+            g.fillRect(7, 22, 11, 9);
+            g.fillStyle(0x94a3b8, 1);
+            g.fillRect(22, 23, 17, 3);
+            g.fillRect(22, 29, 11, 3);
+            // 描边
+            g.lineStyle(2, 0x0f172a, 1);
+            g.strokeRoundedRect(2, 7, 44, 27, 4);
 
-            g.generateTexture(texKey, 72, 36);
+            g.generateTexture(texKey, 48, 36);
             g.clear();
         });
 

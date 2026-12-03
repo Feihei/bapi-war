@@ -15,7 +15,7 @@
         "wallStunMs": 600,
         "hurtMs": 250,
         "attackKind": "charge",
-        "variant": { "hat": "0x0f172a", "hatY": 66, "prop": "sledge", "outfit": "0x1f2937" },
+        "variant": { "badge": "0x0f172a", "badgeY": 45, "prop": "sledge", "outfit": "0x1f2937" },
         "score": 100,
         "contactDamage": true,
         "dropTable": null
@@ -144,7 +144,7 @@
         "attackCooldownMs": 1100,
         "hurtMs": 240,
         "attackKind": "shovel",
-        "variant": { "hat": "0xf59e0b", "prop": "shovel", "outfit": "0x78350f" },
+        "variant": { "badge": "0xf59e0b", "prop": "shovel", "outfit": "0x78350f" },
         "score": 100,
         "contactDamage": true,
         "dropTable": null
@@ -164,7 +164,7 @@
         "attackCooldownMs": 1500,
         "hurtMs": 240,
         "attackKind": "brick",
-        "variant": { "hat": "0xef4444", "prop": "brick", "outfit": "0x7f1d1d" },
+        "variant": { "badge": "0xef4444", "prop": "brick", "outfit": "0x7f1d1d" },
         "projectile": {
             "kind": "lob",
             "textureKey": "enemy-brick",
@@ -197,7 +197,7 @@
         "wallStunMs": 1000,
         "hurtMs": 240,
         "attackKind": "drill",
-        "variant": { "hat": "0x3b82f6", "prop": "drill", "outfit": "0x1e3a8a" },
+        "variant": { "badge": "0x3b82f6", "prop": "drill", "outfit": "0x1e3a8a" },
         "score": 150,
         "contactDamage": true,
         "dropTable": null
@@ -218,7 +218,7 @@
         "wallStunMs": 800,
         "hurtMs": 240,
         "attackKind": "cart",
-        "variant": { "hat": "0x22c55e", "prop": "cart", "outfit": "0x14532d" },
+        "variant": { "badge": "0x22c55e", "prop": "cart", "outfit": "0x14532d" },
         "score": 180,
         "contactDamage": true,
         "dropTable": null
@@ -239,7 +239,7 @@
         "hurtMs": 240,
         "attackKind": "scaffold",
         "slamRadius": 130,
-        "variant": { "hat": "0xa855f7", "prop": "wrench", "outfit": "0x4c1d95" },
+        "variant": { "badge": "0xa855f7", "prop": "wrench", "outfit": "0x4c1d95" },
         "score": 160,
         "contactDamage": true,
         "dropTable": null
@@ -258,7 +258,7 @@
         "attackCooldownMs": 1700,
         "hurtMs": 240,
         "attackKind": "weld",
-        "variant": { "hat": "0xe2e8f0", "prop": "torch", "outfit": "0x334155" },
+        "variant": { "badge": "0xe2e8f0", "prop": "torch", "outfit": "0x334155" },
         "score": 150,
         "contactDamage": true,
         "dropTable": null
