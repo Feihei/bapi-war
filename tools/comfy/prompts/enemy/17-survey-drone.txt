@@ -1,0 +1,7 @@
+Image 1 is an empty white canvas. Image 2 is the existing art style reference of this game's cartoon hero: copy ONLY its drawing style, its uniform thick black outline weight, its flat sticker-like colors and its simplified toy-like cartoon shapes, but do NOT draw the fat man, his plunger, his clothes or his pose.
+
+Subject: a miniature cartoon SURVEY DRONE, a toy-sized quadcopter used for site mapping. A compact orange and white body with a black underside sensor bar. Two visible black rotor arms with big black propellers on top, drawn slightly blurred as if spinning. Under the body hangs a small black laser scanner module with a round lens glowing RED, pointing down and slightly toward the RIGHT edge. A short black antenna on top, two thin black landing legs, and small black-and-white mapping checker marks on the orange shell.
+
+Pose: STRICT SIDE PROFILE facing the RIGHT edge of the image, hovering in the air with the propellers spread wide, no pilot, no people.
+
+Proportions: compact and chunky like a toy, simple rounded shapes, thick uniform black outlines everywhere, flat cel colors, at most one hard-edged darker shade per color, no gradients, no glossy highlights, no realistic engineering detail, no perspective, no three-quarter view, no front view. Whole drone, both propellers and the scanner module fully visible and centered, pure white background, no shadow, no ground line, no laser beam, no text, no logo, no watermark, no scenery, no extra characters.

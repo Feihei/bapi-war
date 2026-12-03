@@ -1,0 +1,7 @@
+Image 1 is an empty white canvas. Image 2 is the existing art style reference of this game's cartoon hero: copy ONLY its drawing style, its uniform thick black outline weight, its flat sticker-like colors and its simplified toy-like cartoon shapes, but do NOT draw the fat man, his plunger, his clothes or his pose.
+
+Subject: a miniature cartoon AERIAL CAMERA DRONE, a toy-sized quadcopter for filming a construction site. A rounded white and light-grey body with a darker grey belly plate. Two visible black rotor arms with big black propellers on top, drawn slightly blurred as if spinning. A black camera gimbal with a round glass lens hanging under the body, the lens pointing down and slightly toward the RIGHT edge. Four small red LED lights on the body, a short black antenna, and two thin black landing skids underneath.
+
+Pose: STRICT SIDE PROFILE facing the RIGHT edge of the image, hovering in the air with the propellers spread wide, no pilot, no people.
+
+Proportions: compact and chunky like a toy, round body, simple mitten-like shapes, thick uniform black outlines everywhere, flat cel colors, at most one hard-edged darker shade per color, no gradients, no glossy highlights, no realistic engineering detail, no perspective, no three-quarter view, no front view. Whole drone, both propellers and the camera gimbal fully visible and centered, pure white background, no shadow, no ground line, no motion streaks, no text, no logo, no watermark, no scenery, no extra characters.
