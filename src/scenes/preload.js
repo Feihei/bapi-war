@@ -90,6 +90,8 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         this.load.image('bg-site-mid', 'assets/bg/site/site-mid-v3.png');
         this.load.image('bg-structure-mid', 'assets/bg/structure/structure-mid-v3.png');
         this.load.image('bg-top-mid', 'assets/bg/top/top-mid-v4.png');
+        // Boss 固定镜头专用屋顶背景（1280×720，构图按锁死视口出图）
+        this.load.image('bg-top-boss', 'assets/bg/top/top-boss-v2.png');
 
         // 敌人与道具正式美术（256×256 透明底、脚底基线 y=250；道具沿用占位贴图的原始帧尺寸）
         // 敌人：站立图 + 走路 / 攻击两张 H3 视频抽帧动作表

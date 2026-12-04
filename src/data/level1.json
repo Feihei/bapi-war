@@ -185,7 +185,7 @@
                 "toX": 8800,
                 "kind": "boss",
                 "layers": [
-                    { "texture": "bg-top-mid", "scrollFactor": 0.2, "scrollFactorY": 0, "scale": 0.75, "y": 5 }
+                    { "texture": "bg-top-boss", "scrollFactor": 0, "scrollFactorY": 0, "align": "left", "y": 0 }
                 ]
             }
         ]
