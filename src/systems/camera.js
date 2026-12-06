@@ -90,13 +90,14 @@ BW.CameraMgr = {
         if (this.locked) return;
 
         const cfg = BW.CONFIG.camera;
-        const halfW = cam.width / 2;
         const maxScroll = Math.max(0, this.worldWidth - cam.width);
 
-        // 目标点保留半个死区作为前视偏移；下限取当前 scrollX，保证镜头只向右推进不回头。
+        // 目标点让角色停在屏幕 anchorX 处（略偏左，一走进左半屏就开始滚）；
+        // 下限取当前 scrollX，保证镜头只向右推进不回头。
         // 注意不能用“玩家越过死区才更新”的写法：那样每帧要么不动、要么一次补 18px，
         // 背景会呈现 4~5 帧一顿的跳步。
-        const target = Phaser.Math.Clamp(player.x - halfW - cfg.deadzoneX / 2, cam.scrollX, maxScroll);
+        const anchor = cam.width * cfg.anchorX;
+        const target = Phaser.Math.Clamp(player.x - anchor, cam.scrollX, maxScroll);
         // 帧率无关的 lerp
         const t = 1 - Math.pow(1 - cfg.lerp, delta / 16.6667);
         cam.scrollX = Phaser.Math.Linear(cam.scrollX, target, t);

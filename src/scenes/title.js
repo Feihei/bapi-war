@@ -92,6 +92,7 @@ BW.TitleScene = class TitleScene extends Phaser.Scene {
         const start = () => {
             if (this.started) return;
             this.started = true;
+            BW.SoundMgr.play('ui.confirm');
             this.cameras.main.fadeOut(220, 0, 0, 0);
             this.time.delayedCall(230, () => this.scene.start('GameScene'));
         };

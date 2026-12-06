@@ -11,6 +11,19 @@
  * 弱点：P1/P2 由场景里的「塔身基座」独立判定（命中 ×1.5），
  *       P3 落地后改为命中水箱区域（body 顶部 band）×1.5。
  */
+
+// 招式类型 → [音效 key, 播放参数]，参数用于同音色的速率 / 音量变体
+const BOSS_ATTACK_SFX = {
+    hookSweep: ['boss.attack.hook', null],
+    rebarRain: ['boss.attack.rain', null],
+    paperRain: ['boss.attack.rain', { rate: 1.15, gain: 0.8 }],
+    containerSlam: ['boss.attack.slam', null],
+    pendulum: ['boss.attack.slam', { rate: 0.8, gain: 0.7 }],
+    waterJet: ['boss.attack.water', null],
+    groundWave: ['boss.attack.wave', null],
+    charge: ['boss.attack.charge', null]
+};
+
 BW.ToiletKing = class ToiletKing extends BW.Enemy {
     constructor(scene, x, y, placement) {
         super(scene, x, y, 'toiletKing', placement);
@@ -46,6 +59,14 @@ BW.ToiletKing = class ToiletKing extends BW.Enemy {
             }
         }
 
+        // 主角复活宽限：招式节拍整体顺延，避免复活瞬间被糊脸
+        if (this.scene.enemyFreezeUntil > time) {
+            (this.phase.attacks || []).forEach((atk) => {
+                if (this.nextAt[atk.type] != null) this.nextAt[atk.type] += delta;
+            });
+            return;
+        }
+
         this._checkPhase(time);
         this._runAttacks(time);
     }
@@ -75,6 +96,7 @@ BW.ToiletKing = class ToiletKing extends BW.Enemy {
         });
         this.scene.cameras.main.shake(320, 0.008);
         this.scene.clearBossHazards();
+        BW.SoundMgr.play('boss.phase');
 
         if (this.phase.id === 'P3') {
             this.y = this.landY;
@@ -97,6 +119,8 @@ BW.ToiletKing = class ToiletKing extends BW.Enemy {
         (this.phase.attacks || []).forEach((atk) => {
             if (time < (this.nextAt[atk.type] || 0)) return;
             this.nextAt[atk.type] = time + atk.everyMs;
+            const sfx = BOSS_ATTACK_SFX[atk.type];
+            if (sfx) BW.SoundMgr.play(sfx[0], sfx[1]);
             const handler = BW.BossAttacks.get(atk.type);
             if (handler) handler(this.scene, this, atk);
         });
@@ -115,6 +139,7 @@ BW.ToiletKing = class ToiletKing extends BW.Enemy {
         const weak = this._weakMultiplier(opts.impactY);
         const applied = damage * weak;
         this.hp = Math.max(0, this.hp - applied);
+        BW.SoundMgr.play('boss.hit', { gain: weak > 1 ? 1 : 0.65 });
 
         this.setTintFill(weak > 1 ? 0xffe066 : 0xffffff);
         this.scene.time.delayedCall(60, () => {
@@ -154,26 +179,6 @@ BW.ToiletKing = class ToiletKing extends BW.Enemy {
         this.setVelocity(0, 0);
         this.anims.stop();
         this.scene.onBossKilled(this, opts || {});
-    }
-
-    // 重生后重打：满血、回 P1、回到悬空位、解除交战
-    resetFight() {
-        this.isDying = false;
-        this.hp = this.maxHp;
-        this.phaseIndex = 0;
-        this.phase = this.def.phases[0];
-        this.engaged = false;
-        this.y = this.hoverY;
-        this.setAlpha(1);
-        this.clearTint();
-        if (this.body) {
-            this.body.enable = true;
-            this.body.setAllowGravity(false);
-            this.body.setImmovable(true);
-            this.body.setVelocity(0, 0);
-            this.body.updateFromGameObject();
-        }
-        this._schedulePhase(this.scene.time.now, 900);
     }
 };
 

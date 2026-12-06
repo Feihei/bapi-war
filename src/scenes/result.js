@@ -88,10 +88,12 @@ BW.ResultScene = class ResultScene extends Phaser.Scene {
     }
 
     _restart() {
+        BW.SoundMgr.play('ui.confirm');
         this.scene.start('GameScene');
     }
 
     _toTitle() {
+        BW.SoundMgr.play('ui.confirm');
         this.scene.start('TitleScene');
     }
 };

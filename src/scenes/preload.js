@@ -124,11 +124,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         this.load.json('enemies', 'src/data/enemies.json');
         this.load.json('pickups', 'src/data/pickups.json');
 
-        // 占位音效（与 bapi-run 一致，缺失时 SoundMgr 静默跳过）
-        this.load.audio('fire', 'assets/audio/fire.mp3');
-        this.load.audio('explode', 'assets/audio/explode.mp3');
-        this.load.audio('bump', 'assets/audio/bump.mp3');
-        this.load.audio('pickup', 'assets/audio/pickup.mp3');
+        // 音效全部由 BW.Sfx 在启动时程序化合成，不再加载音频文件
     }
 
     create() {

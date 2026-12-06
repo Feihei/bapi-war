@@ -17,6 +17,8 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this.isEnding = false;
         this.pendingRespawn = false;
         this.transition = null;
+        // 敌人停火截止时间（原地复活宽限）
+        this.enemyFreezeUntil = 0;
 
         // 掉落 / 破坏记录：木箱与宝箱不复活（Boss 入口补给除外）
         this.eliteDropped = new Set();
@@ -102,6 +104,8 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             level.groundY,
             this.bullets
         );
+        // 最近一次站稳的落脚点：死亡后在此原地复活
+        this.safeRespawn = { x: this.player.x, y: this.player.y };
 
         this._initSpawnGroups();
         this._createCrates();
@@ -146,6 +150,34 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this._expirePuddles(time);
         this._updateSpawnGroups();
         this._updateBossHint();
+        this._trackSafeRespawn();
+    }
+
+    // 记录最近一次站稳的落脚点，死亡后原地复活用（避免复活在半空或坑里）
+    _trackSafeRespawn() {
+        const p = this.player;
+        if (p.isDead || p.isHurt) return;
+        if (!(p.body.blocked.down || p.body.touching.down)) return;
+        this.safeRespawn.x = p.x;
+        this.safeRespawn.y = p.y;
+    }
+
+    // 校验复活点：贴边处记录的落脚点可能已悬空，向后方回退找一块可站立的地面
+    _resolveRespawnPoint() {
+        const feet = this.safeRespawn.y;
+        let x = this.safeRespawn.x;
+        for (let i = 0; i < 24; i++) {
+            const hits = this.physics.overlapRect(x - 6, feet + 2, 12, 36, false, true);
+            if (hits && hits.some((b) => Math.abs(b.top - feet) <= 12)) {
+                return { x, y: feet };
+            }
+            x -= 12;
+        }
+        // 兜底：回最近检查点
+        return {
+            x: this.lastCheckpoint.x + 60,
+            y: this.lastCheckpoint.y != null ? this.lastCheckpoint.y : this.level.groundY
+        };
     }
 
     // 掉进临边缺口的敌人直接移除，否则刷兵组永远清不掉，关卡会卡住
@@ -183,10 +215,9 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         if (BW.Backdrop.nextKind() !== 'horizontal') return;
 
         const cam = this.cameras.main;
-        const halfW = cam.width / 2;
         const halfBody = this.player.body.halfWidth;
-        // 预估走出画面所需的距离：锁镜头后主角从跟随位置走到屏幕右侧外
-        const followScreenX = halfW + BW.CONFIG.camera.deadzoneX / 2;
+        // 预估走出画面所需的距离：锁镜头后主角从跟随锚点走到屏幕右侧外
+        const followScreenX = cam.width * BW.CONFIG.camera.anchorX;
         const exitDistance = cam.width + halfBody - followScreenX;
 
         if (this.player.x < BW.Backdrop.sectionEnd() - exitDistance) return;
@@ -198,6 +229,8 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this.transition = {
             nextIndex,
             phase: 'exit',
+            // 兜底：万一被障碍彻底卡住，超时也强行收场，避免软锁
+            deadline: this.time.now + 8000,
             intent: {
                 left: false,
                 right: true,
@@ -212,6 +245,9 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         };
 
         BW.CameraMgr.lock();
+        // 冲出去比走过去更像“离场”，也缩短被接管的时间
+        this.player.speedScale = 1.6;
+        BW.SoundMgr.play('transition');
     }
 
     _advanceTransition(time) {
@@ -220,8 +256,16 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         const body = this.player.body;
 
         if (tr.phase === 'exit') {
+            // 自动行走碰到台阶/障碍就起跳，避免被挡在半路
+            const onGround = body.blocked.down || body.touching.down;
+            const blocked = body.blocked.right || body.touching.right;
+            tr.intent.jumpHeld = true;
+            tr.intent.jumpPressed = onGround && blocked;
+
             // 走到屏幕右侧边缘后淡出，主角在淡出过程中完全离开画面
-            if (this.player.x + body.halfWidth >= cam.scrollX + cam.width - 60) {
+            if (this.player.x + body.halfWidth >= cam.scrollX + cam.width - 60 || time > tr.deadline) {
+                tr.intent.jumpHeld = false;
+                tr.intent.jumpPressed = false;
                 tr.phase = 'fade';
                 cam.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this._onSectionFaded());
                 cam.fadeOut(220, 0, 0, 0);
@@ -244,6 +288,8 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         BW.Backdrop.setSection(tr.nextIndex);
         BW.CameraMgr.jumpTo(this.player.x - (this.player.body.halfWidth + 60));
 
+        // 走入阶段恢复常速
+        this.player.speedScale = 1;
         cam.fadeIn(220, 0, 0, 0);
         tr.phase = 'enter';
         tr.until = this.time.now + 450;
@@ -442,34 +488,6 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         return new Cls(this, placement.x, y, placement);
     }
 
-    // 重生：清空场上敌人与敌方投掷物，按检查点重置本段刷兵
-    _resetEnemies() {
-        // Boss 不销毁，重打时只重置状态
-        this.enemyGroup.getChildren().slice().forEach((enemy) => {
-            if (enemy !== this.boss) enemy.destroy();
-        });
-        if (this.boss) this.boss.resetFight();
-        this.clearBossHazards();
-        this.enemyBulletGroup.clear(true, true);
-        this.boomerangGroup.clear(true, true);
-        this.bottleGroup.clear(true, true);
-        this.pickupGroup.clear(true, true);
-        this.puddleGroup.clear(true, true);
-        this.cementGroup.clear(true, true);
-        this._clearPools();
-
-        const cpX = this.lastCheckpoint.x;
-        this.spawnGroups.forEach((g) => {
-            g.enemies = [];
-            g.state = g.triggerX < cpX - 200 ? 'cleared' : 'pending';
-        });
-
-        // 电梯回到底层、吊钩复原，避免重生后在半空等电梯
-        this.mechanismActors.forEach((actor) => {
-            if (actor && actor.reset) actor.reset();
-        });
-    }
-
     // ---------- 场景机关（策划案 6.5，按 kind 查 BW.Mechanisms） ----------
 
     _createCrates() {
@@ -645,7 +663,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
     enemyExplosion(x, y, radius, damage) {
         this._showBurst(x, y, radius, 0xfb923c);
         this.cameras.main.shake(180, 0.006);
-        if (BW.SoundMgr && BW.SoundMgr.play) BW.SoundMgr.play('explode');
+        if (BW.SoundMgr && BW.SoundMgr.play) BW.SoundMgr.play('explode.drone');
 
         this.enemyGroup.getChildren().slice().forEach((enemy) => {
             if (!enemy.active || enemy.isDying || enemy === this.boss) return;
@@ -685,6 +703,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
     onBossKilled(boss) {
         // 胜利演出期间免疫一切伤害与重生，避免结算前又被扣命
         this.bossDefeated = true;
+        BW.SoundMgr.play('boss.die');
         this.addScore(boss.def.score || 3000);
         this.cameras.main.shake(700, 0.014);
         this.clearBossHazards();
@@ -857,6 +876,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
         // 敌方拖把
         this.physics.add.collider(this.enemyBulletGroup, this.solidGroup, (mop) => {
+            if (mop.active) BW.SoundMgr.play('projectile.impact');
             mop.disableBody(true, true);
         });
         this.physics.add.overlap(this.player, this.enemyBulletGroup, (player, mop) => {
@@ -1029,7 +1049,8 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         // 吸盘已画在角色手里，直接播放挥击动作，不再叠加程序化吸盘
         player.startMelee();
 
-        BW.SoundMgr.play('bump');
+        BW.SoundMgr.play('melee.swing');
+        if (targets.length > 0) BW.SoundMgr.play('melee.hit');
         this.cameras.main.shake(60, 0.0015);
     }
 
@@ -1045,6 +1066,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         if (!p) return null;
 
         p.launch(x, y, owner, target);
+        BW.SoundMgr.play('enemy.throw');
         return p;
     }
 
@@ -1082,7 +1104,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
         this._showBurst(x, y, cfg.explodeRadius, 0x22c55e);
         this.cameras.main.shake(180, 0.004);
-        BW.SoundMgr.play('explode');
+        BW.SoundMgr.play('explode.chem');
 
         this._createPool(x, y);
     }
@@ -1101,11 +1123,13 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         const gfx = this.add.rectangle(x, y, cfg.poolRadius * 2, 28, 0x22c55e, 0.35)
             .setDepth(6)
             .setStrokeStyle(2, 0x86efac, 0.6);
+        BW.SoundMgr.play('cleaner.pool');
 
         const timer = this.time.addEvent({
             delay: cfg.poolTickMs,
             loop: true,
             callback: () => {
+                let hitAny = false;
                 this.enemyGroup.getChildren().forEach((enemy) => {
                     if (!enemy.active || enemy.isDying) return;
                     if (Math.abs(enemy.x - x) > cfg.poolRadius) return;
@@ -1116,7 +1140,9 @@ BW.GameScene = class GameScene extends Phaser.Scene {
                         silent: true,
                         bypassShield: true
                     });
+                    hitAny = true;
                 });
+                if (hitAny) BW.SoundMgr.play('cleaner.pool', { gain: 0.6 });
             }
         });
 
@@ -1165,6 +1191,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
                 // 精英兵掉落上限按检查点重置（5.7）
                 this.eliteDropped.clear();
                 this._ensureCheckpointChests(cp);
+                BW.SoundMgr.play('checkpoint');
             }
         });
     }
@@ -1178,6 +1205,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         if (this.bossHintShown) return;
         if (this.player.x < this.level.boss.arenaLeft) return;
         this.bossHintShown = true;
+        BW.SoundMgr.play('boss.intro');
 
         const hint = this.add.text(
             this.cameras.main.width / 2,
@@ -1204,14 +1232,13 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this._loseLife();
     }
 
-    // 一碰即死：扣 1 命 → 清空本段敌人 → 回最近检查点（带 1.5s 无敌闪烁）
+    // 一碰即死：扣 1 命 → 原地复活（保留场上敌人），带无敌闪烁与敌人短暂停火
     _loseLife() {
         if (this.isEnding || this.pendingRespawn) return;
 
         const lives = this.registry.get('lives') - 1;
         this.registry.set('lives', lives);
 
-        BW.SoundMgr.play('bump');
         this.cameras.main.shake(180, 0.006);
 
         if (lives <= 0) {
@@ -1224,16 +1251,11 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             this.pendingRespawn = false;
             if (this.isEnding) return;
 
-            this._resetEnemies();
-            this.player.respawn(
-                this.lastCheckpoint.x + 60,
-                this.lastCheckpoint.y != null ? this.lastCheckpoint.y : this.level.groundY,
-                this.time.now
-            );
+            // Metal Slug 式：在最近站稳处原地复活，不重置敌人
+            this.enemyFreezeUntil = this.time.now + BW.CONFIG.player.respawnEnemyFreezeMs;
+            const point = this._resolveRespawnPoint();
+            this.player.respawn(point.x, point.y, this.time.now);
             this._refreshCheckpointChests();
-            BW.CameraMgr.snapTo(this.player);
-            // 重生可能回到更靠前的检查点，背景区间跟着玩家位置回退
-            BW.Backdrop.syncTo(this.player.x);
         });
     }
 
@@ -1250,7 +1272,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         }
 
         this.addScore(points);
-        BW.SoundMgr.play('explode');
+        BW.SoundMgr.play(enemy.def.heavy ? 'enemy.die.mech' : 'enemy.die.flesh');
         this._showScorePopup(enemy.x, enemy.y - 90, points);
     }
 
@@ -1294,6 +1316,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
     _finish(victory) {
         if (this.isEnding) return;
         this.isEnding = true;
+        BW.SoundMgr.play(victory ? 'victory' : 'defeat');
 
         const score = this.registry.get('score');
         const highScore = BW.Save.setHighScore(score);

@@ -45,6 +45,11 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
 
         this.groundOneWayTime = -Infinity;
         this.invincibleUntil = 0;
+        // 落地音判定：记录上一帧是否在地面与下落速度
+        this._wasOnGround = false;
+        this._fallVy = 0;
+        // 移动速度倍率（场景转场时让主角冲出画面用）
+        this.speedScale = 1;
         // 水泥泥浆减速（不致死，踩上去挪不动）
         this.slowUntil = 0;
         this.slowFactor = 1;
@@ -62,6 +67,15 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
         const body = this.body;
         const dt = delta / 1000;
         const onGround = body.blocked.down || body.touching.down;
+
+        // 从空中落地且下落速度足够时播落地音
+        if (onGround) {
+            if (!this._wasOnGround && this._fallVy > 260) BW.SoundMgr.play('player.land');
+            this._fallVy = 0;
+        } else {
+            this._fallVy = Math.max(this._fallVy, body.velocity.y);
+        }
+        this._wasOnGround = onGround;
 
         this._updateHorizontal(intent, dt);
 
@@ -96,7 +110,7 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
         // 坐地时用挪屁股速度，与 4 帧屈膝循环的节奏匹配
         const onGround = body.blocked.down || body.touching.down;
         const slow = this.scene.time.now < this.slowUntil ? this.slowFactor : 1;
-        const speed = cfg.moveSpeed * slow
+        const speed = cfg.moveSpeed * slow * this.speedScale
             * (this.aim === 'sit' && onGround ? cfg.sitMoveScale : 1);
         let targetVx = 0;
         if (intent.left && !intent.right) {
@@ -144,7 +158,7 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
             this.jumpBufferTimer = 0;
             this.coyoteTimer = 0;
             this.jumpCutDone = false;
-            BW.SoundMgr.play('bump');
+            BW.SoundMgr.play('player.jump');
         }
 
         // 松键截断跳跃
@@ -246,6 +260,7 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
     playHurt() {
         this.isHurt = true;
         this.setVelocity(0, 0);
+        BW.SoundMgr.play('player.hurt');
         if (this.scene.anims.exists('player-hurt')) {
             this.play('player-hurt', true);
         } else {
@@ -257,6 +272,7 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
         this.isDead = true;
         this.isHurt = false;
         this.setVelocity(0, 0);
+        BW.SoundMgr.play('player.death');
         if (this.body) this.body.enable = false;
         if (this.scene.anims.exists('player-death')) {
             this.play('player-death', true);
@@ -325,7 +341,7 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
                 suppressAoe: laxative && hasAoe
             }
         );
-        BW.SoundMgr.play('fire');
+        BW.SoundMgr.play(this.weaponId === 'normal' ? 'fire.normal' : 'fire.' + this.weaponId);
         this.shootUntil = this.scene.time.now + 120;
 
         this._consumeAmmo();
@@ -356,6 +372,7 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
 
         this.registry.set('cleanerAmmo', ammo - 1);
         this.throwCooldown = BW.CONFIG.cleaner.throwCooldownMs;
+        BW.SoundMgr.play('cleaner.throw');
     }
 
     _updateBuffs(time) {
@@ -379,7 +396,7 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
         } else if (type === 'laxative') {
             this.laxUntil = until;
         }
-        BW.SoundMgr.play('pickup');
+        BW.SoundMgr.play('pickup.buff');
     }
 
     /*
@@ -400,7 +417,7 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
         }
 
         this._setWeapon(type, this.specialAmmo);
-        BW.SoundMgr.play('pickup');
+        BW.SoundMgr.play('pickup.item');
     }
 
     _setWeapon(type, ammo) {
@@ -465,6 +482,9 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
         this.jumpBufferTimer = 0;
         this.coyoteTimer = 0;
         this.fireCooldown = 0;
+        this.speedScale = 1;
+        this._wasOnGround = false;
+        this._fallVy = 0;
         this.groundOneWayTime = -Infinity;
         this.invincibleUntil = time + BW.CONFIG.player.respawnInvincibleMs;
         this.slowUntil = 0;

@@ -39,6 +39,7 @@ BW.CleanerBottle = class CleanerBottle extends Phaser.Physics.Arcade.Sprite {
         if (!this.active || this._state !== 'fly') return;
         const cfg = BW.CONFIG.cleaner;
 
+        BW.SoundMgr.play('cleaner.bounce');
         this._bounces += 1;
         if (this._bounces >= cfg.bounceCount) {
             this._state = 'fuse';

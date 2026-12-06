@@ -29,12 +29,14 @@ BW.CONFIG = {
         sitMoveScale: 0.6,
         accel: 1800,
         decel: 2400,
-        jumpVelocity: -700,
+        jumpVelocity: -880,
         coyoteMs: 100,
         jumpBufferMs: 100,
         jumpCutFactor: 0.45,
         maxLives: 3,
         respawnInvincibleMs: 1500,
+        // 原地复活后敌人停火时长（Metal Slug 式宽限）
+        respawnEnemyFreezeMs: 1200,
         dropThroughMs: 250,
         // 受击→倒地→复生的演出时长（覆盖一碰即死的反馈窗口）
         hitAnimMs: 170,
@@ -56,11 +58,11 @@ BW.CONFIG = {
         offscreenMargin: 160
     },
 
-    // 镜头（6.1 / 10.6：横向 lerp 跟随，死区 300×200，向右不回头）
+    // 镜头（6.1 / 10.6：横向 lerp 跟随，向右不回头）
     camera: {
         lerp: 0.12,
-        deadzoneX: 300,
-        deadzoneY: 200,
+        // 跟随锚点：角色稳定在屏幕宽度的这个比例处（0.45 略偏左，走进左半屏就开始滚）
+        anchorX: 0.45,
         rightOnly: true
     },
 

@@ -79,6 +79,13 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
     update(time, delta) {
         if (this.isDying) return;
 
+        // 主角复活宽限：短暂停火停走，给玩家喘息窗口
+        if (this.scene.enemyFreezeUntil > time) {
+            this._updateStatus(time);
+            this.body.setVelocityX(0);
+            return;
+        }
+
         this.stateTime += delta;
         this._updateStatus(time);
 
@@ -140,6 +147,7 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
     }
 
     _setState(state, duration) {
+        const wasAttack = this.state === 'attack';
         this.state = state;
         this.stateTime = 0;
         this.stateDuration = duration || 0;
@@ -148,6 +156,8 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
             this._applyBaseTint();
         }
         this._syncAnim();
+        // 进入攻击状态的瞬间给一次起手预警音，不覆盖 Boss（Boss 不走该状态机）
+        if (state === 'attack' && !wasAttack) BW.SoundMgr.play('enemy.telegraph');
     }
 
     /*
@@ -333,6 +343,7 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         }
 
         if (!opts.silent) {
+            BW.SoundMgr.play(this.def.heavy ? 'enemy.hit.mech' : 'enemy.hit.flesh');
             if (this.def.heavy) {
                 // 机械敌人：不吃击退、不进入受击位移，只把速度清掉做一次短暂顿挫
                 this.body.setVelocityX(0);
@@ -362,7 +373,7 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
             if (this.active && !this.isDying) this._applyBaseTint();
         });
         this.body.setVelocityX(-this.facing * 40);
-        BW.SoundMgr.play('bump');
+        BW.SoundMgr.play('shield.block');
         if (this.scene.showBlockPopup) {
             this.scene.showBlockPopup(this.x, this.y - 110);
         }

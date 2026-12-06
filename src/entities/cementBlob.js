@@ -40,6 +40,7 @@ BW.CementBlob = class CementBlob extends Phaser.Physics.Arcade.Sprite {
     land() {
         if (!this.active || this._landed) return;
         this._landed = true;
+        BW.SoundMgr.play('projectile.impact', { rate: 0.85, gain: 0.7 });
         this.scene.spawnCementPool(this.x, this.body.bottom);
         this.disableBody(true, true);
     }

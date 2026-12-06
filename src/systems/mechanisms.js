@@ -21,7 +21,7 @@ function damageMechanism(scene, mech, damage, onBreak) {
 
     mech.broken = true;
     onBreak();
-    BW.SoundMgr.play('explode');
+    BW.SoundMgr.play(mech.isChest ? 'chest.open' : 'break.wood');
     mech.destroy();
 }
 

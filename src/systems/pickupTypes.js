@@ -23,6 +23,6 @@ BW.PickupTypes.add('cleaner', (scene, player, def) => {
             'cleanerAmmo',
             Math.min(BW.CONFIG.cleaner.max, ammo + BW.CONFIG.cleaner.refill)
         );
-        BW.SoundMgr.play('pickup');
+        BW.SoundMgr.play('cleaner.refill');
     }
 });
