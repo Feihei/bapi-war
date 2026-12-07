@@ -44,6 +44,8 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this.mechanismActors = [];
 
         this.inputMgr = new BW.InputMgr(this);
+        // 程序化特效：发射器与贴图资源绑定到本场景
+        BW.Effects.attach(this);
 
         this._createBackdrop();
         this._createPlatforms();
@@ -123,6 +125,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this.events.once('shutdown', () => {
             BW.CameraMgr.unlock();
             BW.Backdrop.teardown();
+            BW.Effects.detach();
             this.scene.stop('HudScene');
         });
     }
@@ -847,17 +850,21 @@ BW.GameScene = class GameScene extends Phaser.Scene {
                 bullet.x,
                 { impactY: bullet.y, source: 'bossBase' }
             );
+            BW.Effects.hitSpark(bullet.x, bullet.y, bullet.weapon.burstColor);
             bullet.explode();
         });
 
         const explodeBullet = (bullet) => {
-            if (bullet.active) bullet.explode();
+            if (!bullet.active || bullet._state === 'explode') return;
+            BW.Effects.hitSpark(bullet.x, bullet.y, bullet.weapon.burstColor);
+            bullet.explode();
         };
         this.physics.add.collider(this.bullets, this.solidGroup, explodeBullet);
         this.physics.add.collider(this.bullets, this.oneWayGroup, explodeBullet);
         this.physics.add.collider(this.bullets, this.crateGroup, (bullet, crate) => {
             if (bullet.active && bullet._state !== 'explode') {
                 this._hitCrate(crate, bullet.weapon.damage);
+                BW.Effects.hitSpark(bullet.x, bullet.y, bullet.weapon.burstColor);
                 bullet.explode();
             }
         });
@@ -964,6 +971,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         if (!bullet.registerHit(enemy)) return;
 
         const weapon = bullet.weapon;
+        BW.Effects.hitSpark(bullet.x, bullet.y, weapon.burstColor);
         const hit = enemy.hit(weapon.damage, bullet.x, {
             impactY: bullet.y,
             source: weapon.unlimited ? 'normal' : 'special'
@@ -988,17 +996,9 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         });
     }
 
+    // 统一爆炸入口：转交程序化特效系统（闪光 / 冲击波环 / 火花 / 烟尘 / 碎片）
     _showBurst(x, y, radius, color) {
-        const circle = this.add.circle(x, y, Math.max(20, radius * 0.6), color, 0.45)
-            .setDepth(35);
-        this.tweens.add({
-            targets: circle,
-            radius: radius,
-            alpha: 0,
-            duration: 260,
-            ease: 'Quad.easeOut',
-            onComplete: () => circle.destroy()
-        });
+        BW.Effects.burst(x, y, radius, color);
     }
 
     // ---------- 近战吸盘（5.2） ----------

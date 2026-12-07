@@ -342,6 +342,13 @@ BW.Player = class Player extends Phaser.Physics.Arcade.Sprite {
             }
         );
         BW.SoundMgr.play(this.weaponId === 'normal' ? 'fire.normal' : 'fire.' + this.weaponId);
+        BW.Effects.muzzle(
+            this.x + shot.dx,
+            this.y + shot.dy,
+            shot.vx,
+            shot.vy,
+            this.weapon.burstColor
+        );
         this.shootUntil = this.scene.time.now + 120;
 
         this._consumeAmmo();
