@@ -13,12 +13,21 @@
  *   shieldFront  布尔，正面子弹免伤（保安）
  *   bodyOffsetY  碰撞体相对帧底再上移的像素（无人机这类主体居中的贴图用）
  *   variant      { hat, prop, outfit }   工人变体的外观差异，同骨架换挂件
+ *   tuning       { name: {...} }         调校变体集：placement.tuning 引用名，浅合并覆盖
+ *                                        基础参数（projectile 等嵌套对象整体替换）；
+ *                                        「教学版首现 → 标准版复现」难度曲线用
  *   projectile   { kind, ... }           投掷型敌人的弹道配置，kind 查 BW.Projectiles
  *   retired      布尔，保留类与美术但不参与刷兵（鸽子已退出名册）
  */
 BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, typeKey, placement) {
-        const def = BW.DATA.enemies[typeKey];
+        // 调校变体：placement.tuning 指向该条目 tuning.<name> 时浅合并出实例级参数，
+        // 缺省用基础参数；数值只进 src/data/enemies.json，代码不写魔法数
+        const base = BW.DATA.enemies[typeKey];
+        const tuningPatch = (placement && placement.tuning && base.tuning)
+            ? base.tuning[placement.tuning]
+            : null;
+        const def = tuningPatch ? Object.assign({}, base, tuningPatch) : base;
         super(scene, x, y, def.textureKey, 0);
 
         this.typeKey = typeKey;

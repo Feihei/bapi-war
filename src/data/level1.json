@@ -52,8 +52,8 @@
             "id": "g1",
             "triggerX": 0,
             "enemies": [
-                { "type": "shovelWorker", "x": 760, "patrolLeft": 620, "patrolRight": 940, "entry": { "kind": "edgeRight" } },
-                { "type": "shovelWorker", "x": 980, "patrolLeft": 900, "patrolRight": 1120, "entry": { "kind": "edgeRight" } }
+                { "type": "shovelWorker", "tuning": "tutorial", "x": 760, "patrolLeft": 620, "patrolRight": 940, "entry": { "kind": "edgeRight" } },
+                { "type": "shovelWorker", "tuning": "tutorial", "x": 980, "patrolLeft": 900, "patrolRight": 1120, "entry": { "kind": "edgeRight" } }
             ]
         },
         {
@@ -86,9 +86,9 @@
             "id": "g5",
             "triggerX": 3050,
             "enemies": [
-                { "type": "strayDog", "x": 3150, "patrolLeft": 3050, "patrolRight": 3300, "entry": { "kind": "climb", "climbX": 3040, "walkTo": 3150 } },
-                { "type": "cleanerLady", "x": 3180, "entry": { "kind": "edgeRight" } },
-                { "type": "architect", "x": 3300, "y": 1270, "patrolLeft": 3160, "patrolRight": 3460 }
+                { "type": "strayDog", "tuning": "tutorial", "x": 3150, "patrolLeft": 3050, "patrolRight": 3300, "entry": { "kind": "climb", "climbX": 3040, "walkTo": 3150 } },
+                { "type": "cleanerLady", "tuning": "tutorial", "x": 3180, "entry": { "kind": "edgeRight" } },
+                { "type": "architect", "tuning": "tutorial", "x": 3300, "y": 1270, "patrolLeft": 3160, "patrolRight": 3460 }
             ]
         },
         {
@@ -107,7 +107,7 @@
             "triggerX": 4800,
             "enemies": [
                 { "type": "cementMixer", "x": 4900, "patrolLeft": 4560, "patrolRight": 5180, "elite": true, "entry": { "kind": "edgeRight" } },
-                { "type": "cameraDrone", "x": 5000, "y": 1080, "patrolLeft": 4700, "patrolRight": 5150, "entry": { "kind": "edgeRight" } }
+                { "type": "cameraDrone", "tuning": "tutorial", "x": 5000, "y": 1080, "patrolLeft": 4700, "patrolRight": 5150, "entry": { "kind": "edgeRight" } }
             ]
         },
         {
@@ -115,7 +115,7 @@
             "triggerX": 5600,
             "lockScreen": { "lockX": 5024 },
             "enemies": [
-                { "type": "surveyDrone", "x": 5650, "y": 1040, "patrolLeft": 5400, "patrolRight": 6050, "entry": { "kind": "edgeRight" } },
+                { "type": "surveyDrone", "tuning": "tutorial", "x": 5650, "y": 1040, "patrolLeft": 5400, "patrolRight": 6050, "entry": { "kind": "edgeRight" } },
                 { "type": "strayDog", "x": 5700, "patrolLeft": 5600, "patrolRight": 5950, "entry": { "kind": "edgeRight" } },
                 { "type": "cleanerLady", "x": 5820, "entry": { "kind": "edgeRight" } }
             ]
@@ -158,6 +158,12 @@
         { "id": "mh1", "kind": "manhole", "x": 1290, "y": 1320 },
         { "id": "door1", "kind": "door", "x": 1990, "y": 1400, "hp": 3 },
         { "id": "door2", "kind": "door", "x": 4150, "y": 1400, "hp": 3 }
+    ],
+    "pickups": [
+        { "id": "pk-g6", "type": "red", "x": 3560, "y": 1352, "amount": 20 },
+        { "id": "pk-g8", "type": "soda", "x": 5360, "y": 1352 },
+        { "id": "pk-g10", "type": "blue", "x": 6480, "y": 1352, "amount": 20 },
+        { "id": "pk-boss", "type": "gold", "x": 7620, "y": 652, "amount": 5 }
     ],
     "backdrop": {
         "dim": { "top": 0.06, "bottom": 0.3 },

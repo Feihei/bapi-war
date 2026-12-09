@@ -113,6 +113,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this.spawnPropMap = {};
         this._bakeSpawnProps();
         this._initSpawnGroups();
+        this._createLevelPickups();
         this._createCrates();
         this._createBoss();
         this._setupCollisions();
@@ -1107,17 +1108,31 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
     // ---------- 掉落物（策划案 5.7） ----------
 
+    // 关卡静态补给（Metal Slug 式补给前置，docs/research/2026-12-09 借鉴点 5）：
+    // level.pickups 摆在难度 spike 前 200~400px，属关卡设计内容，
+    // 不受动态掉落 maxOnField 限制（isStatic 标记，动态掉落时重置）。
+    _createLevelPickups() {
+        (this.level.pickups || []).forEach((p) => {
+            if (!p || !p.type || p.x == null || p.y == null) return;
+            const pickup = this.pickupGroup.get();
+            if (!pickup) return;
+            pickup.isStatic = true;
+            pickup.spawn(p.x, p.y, p.type, p.amount || 0);
+        });
+    }
+
     _spawnPickup(type, x, y, amount) {
         if (!type) return;
 
-        // 场上最多 1 个未拾取增益
-        const existing = this.pickupGroup.getChildren().filter((p) => p.active);
+        // 场上最多 1 个未拾取增益（只约束动态掉落；静态补给不计入）
+        const existing = this.pickupGroup.getChildren().filter((p) => p.active && !p.isStatic);
         while (existing.length >= BW.CONFIG.pickup.maxOnField) {
             existing.shift().collect();
         }
 
         let pickup = this.pickupGroup.get();
         if (!pickup) return;
+        pickup.isStatic = false;
         pickup.spawn(x, y, type, amount);
     }
 

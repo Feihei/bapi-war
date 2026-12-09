@@ -60,7 +60,16 @@
         "hurtMs": 250,
         "score": 100,
         "contactDamage": true,
-        "dropTable": null
+        "dropTable": null,
+        "tuning": {
+            "tutorial": {
+                "detectRange": 440,
+                "alertMs": 450,
+                "chargeMs": 700,
+                "attackCooldownMs": 3000,
+                "projectile": { "kind": "lob", "speedX": 220, "speedY": -380, "lifeMs": 3000 }
+            }
+        }
     },
     "guard": {
         "name": "工地保安",
@@ -97,7 +106,10 @@
         "hurtMs": 200,
         "score": 100,
         "contactDamage": true,
-        "dropTable": null
+        "dropTable": null,
+        "tuning": {
+            "tutorial": { "speed": 230, "chargeSpeed": 220, "detectRange": 320, "alertMs": 320, "attackCooldownMs": 1000 }
+        }
     },
     "architect": {
         "name": "建筑设计师",
@@ -127,7 +139,15 @@
         "hurtMs": 250,
         "score": 100,
         "contactDamage": true,
-        "dropTable": null
+        "dropTable": null,
+        "tuning": {
+            "tutorial": {
+                "detectRange": 380,
+                "alertMs": 420,
+                "attackCooldownMs": 2400,
+                "projectile": { "kind": "boomerang", "speed": 220, "flyMs": 2200, "returnSpeed": 240, "spinDps": 720, "catchDist": 36, "maxLifeMs": 8000 }
+            }
+        }
     },
     "shovelWorker": {
         "name": "挖土工",
@@ -147,7 +167,10 @@
         "variant": { "badge": "0xf59e0b", "prop": "shovel", "outfit": "0x78350f" },
         "score": 100,
         "contactDamage": true,
-        "dropTable": null
+        "dropTable": null,
+        "tuning": {
+            "tutorial": { "chargeSpeed": 100, "detectRange": 340, "alertMs": 420, "attackCooldownMs": 1700 }
+        }
     },
     "brickWorker": {
         "name": "瓦工",
@@ -339,7 +362,10 @@
         "crashDamage": 3,
         "score": 200,
         "contactDamage": true,
-        "dropTable": null
+        "dropTable": null,
+        "tuning": {
+            "tutorial": { "speed": 95, "detectRange": 520, "alertMs": 420, "attackCooldownMs": 3400, "dropWarnMs": 1000, "crashRadius": 110 }
+        }
     },
     "surveyDrone": {
         "name": "测绘无人机",
@@ -363,7 +389,10 @@
         "scanLifeMs": 1500,
         "score": 200,
         "contactDamage": true,
-        "dropTable": null
+        "dropTable": null,
+        "tuning": {
+            "tutorial": { "speed": 85, "detectRange": 520, "alertMs": 450, "attackCooldownMs": 3800, "scanWarnMs": 850, "scanSpeed": 300 }
+        }
     },
     "craneBasket": {
         "name": "塔吊吊篮",

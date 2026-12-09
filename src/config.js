@@ -197,7 +197,7 @@ BW.CONFIG = {
         doorHp: 3
     },
 
-    // 掉落物（5.7）
+    // 掉落物（5.7）；maxOnField 只约束动态掉落，关卡静态补给（level.pickups）不计入
     pickup: {
         maxOnField: 1,
         floatAmplitude: 8,
