@@ -21,6 +21,7 @@ working_files/
 .loomy*/
 .trae*/
 .workbuddy*/
+.box-agent/
 
 # ComfyUI 管线脚本（硬编码本机 ComfyUI 地址与 ffmpeg 路径，仅本机可用，不可复现）
 # 保留 prompts/ 与 workflows/：生成管线配置，换环境复现时需要
