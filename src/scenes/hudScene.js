@@ -50,11 +50,14 @@ BW.HudScene = class HudScene extends Phaser.Scene {
             color: '#fbbf24'
         }).setOrigin(1, 0);
 
-        this.add.text(20, this.scale.height - 16, 'F1 碰撞箱 · J 射击 / K 洁厕灵', {
-            fontFamily: 'Consolas, monospace',
-            fontSize: '16px',
-            color: '#64748b'
-        }).setOrigin(0, 1);
+        const touchMode = this.sys.game.device.input.touch || /(?:\?|&)touch=1(?:&|$)/.test(window.location.search);
+        if (!touchMode) {
+            this.add.text(20, this.scale.height - 16, 'F1 碰撞箱 · J 射击 / K 洁厕灵', {
+                fontFamily: 'Consolas, monospace',
+                fontSize: '16px',
+                color: '#64748b'
+            }).setOrigin(0, 1);
+        }
 
         // Boss 血条（顶部居中，交战前隐藏）
         this.bossBarBg = this.add.rectangle(this.scale.width / 2, 44, 640, 24, 0x0f172a, 0.86)

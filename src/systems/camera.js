@@ -5,6 +5,8 @@
  *   horizontal  横向 lerp 跟随、y 锁死（工地 / 结构层）
  *   climb       纵向 lerp 跟随、x 在进入时定住（施工电梯攀爬段）
  *   boss        x 与 y 都锁死，切入时 0.4s 补间过渡（顶层 Boss 场）
+ *   lockWave    锁屏 wave：横向段内锁到指定 scrollX，清完刷兵组后放行
+ *               （数据来源 level.spawnGroups[].lockScreen，Metal Slug 式 scroll-and-stop）
  *
  * 设计要点：
  * - 横向段「只向右推进不回头」，攀爬段「只向上推进不回头」由各自的钳制实现。
@@ -15,6 +17,7 @@ BW.CameraMgr = {
     worldWidth: BW.CONFIG.worldWidth,
     worldHeight: BW.CONFIG.worldHeight,
     locked: false,
+    lockWaveX: null,
     mode: 'horizontal',
     zones: null,
     frozenX: null,
@@ -25,6 +28,7 @@ BW.CameraMgr = {
         this.worldWidth = worldWidth;
         this.worldHeight = worldHeight;
         this.locked = false;
+        this.lockWaveX = null;
         this.trans = null;
         this.frozenX = null;
         this.zones = (scene.level && scene.level.camera) || {};
@@ -43,6 +47,17 @@ BW.CameraMgr = {
 
     unlock() {
         this.locked = false;
+    },
+
+    // 锁屏 wave：横向段内把镜头锁到指定 scrollX（只向前不回拉），
+    // 刷兵组清空后 unlockWave 放行；锁屏不涉及 y（沿用横向段 restY）
+    lockWave(scrollX) {
+        const maxScroll = Math.max(0, this.worldWidth - this.scene.cameras.main.width);
+        this.lockWaveX = Phaser.Math.Clamp(scrollX, 0, maxScroll);
+    },
+
+    unlockWave() {
+        this.lockWaveX = null;
     },
 
     _modeFor(x) {
@@ -91,6 +106,16 @@ BW.CameraMgr = {
 
         const cfg = BW.CONFIG.camera;
         const maxScroll = Math.max(0, this.worldWidth - cam.width);
+
+        // 锁屏 wave：镜头只向 lockX 靠拢（max 防意外回拉，如调试传送/重生越位），
+        // 到位后停住不再跟随，玩家由 game 的视野钳制拦在画面内
+        if (this.lockWaveX != null) {
+            const lockTarget = Math.max(this.lockWaveX, cam.scrollX);
+            const t = 1 - Math.pow(1 - cfg.lerp, delta / 16.6667);
+            cam.scrollX = Phaser.Math.Linear(cam.scrollX, lockTarget, t);
+            cam.scrollY = this._restY('horizontal');
+            return;
+        }
 
         // 目标点让角色停在屏幕 anchorX 处（略偏左，一走进左半屏就开始滚）；
         // 下限取当前 scrollX，保证镜头只向右推进不回头。

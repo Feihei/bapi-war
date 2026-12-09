@@ -94,11 +94,12 @@
         {
             "id": "g6",
             "triggerX": 3900,
+            "lockScreen": { "lockX": 3324 },
             "enemies": [
                 { "type": "demolitionBrute", "x": 4000, "patrolLeft": 3800, "patrolRight": 4300, "entry": { "kind": "edgeRight" } },
                 { "type": "guard", "x": 4150, "patrolLeft": 4000, "patrolRight": 4350, "entry": { "prop": "door2" } },
-                { "type": "deliveryRider", "x": 4300, "patrolLeft": 4200, "patrolRight": 4380, "entry": { "kind": "edgeLeft" } },
-                { "type": "architect", "x": 3700, "y": 1140, "patrolLeft": 3540, "patrolRight": 3830 }
+                { "type": "deliveryRider", "x": 4600, "patrolLeft": 4520, "patrolRight": 4700, "entry": { "kind": "edgeRight" } },
+                { "type": "architect", "x": 3700, "y": 1140, "patrolLeft": 3540, "patrolRight": 3830, "entry": { "kind": "climb", "climbX": 3850, "walkTo": 3700 } }
             ]
         },
         {
@@ -112,6 +113,7 @@
         {
             "id": "g8",
             "triggerX": 5600,
+            "lockScreen": { "lockX": 5024 },
             "enemies": [
                 { "type": "surveyDrone", "x": 5650, "y": 1040, "patrolLeft": 5400, "patrolRight": 6050, "entry": { "kind": "edgeRight" } },
                 { "type": "strayDog", "x": 5700, "patrolLeft": 5600, "patrolRight": 5950, "entry": { "kind": "edgeRight" } },
@@ -120,7 +122,7 @@
         },
         {
             "id": "g9",
-            "triggerX": 6400,
+            "triggerX": 6000,
             "enemies": [
                 { "type": "roadRoller", "x": 6500, "patrolLeft": 6240, "patrolRight": 6780, "elite": true, "entry": { "kind": "edgeRight" } },
                 { "type": "architect", "x": 6400, "y": 1270, "patrolLeft": 6380, "patrolRight": 6620 }

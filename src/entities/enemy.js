@@ -11,6 +11,7 @@
  *   heightBand   "low" | "mid" | "high"  空中敌人的巡逻高度带，未给 y 时按此解析
  *   heavy        布尔，不吃击退、不被近战挑飞（机械）
  *   shieldFront  布尔，正面子弹免伤（保安）
+ *   bodyOffsetY  碰撞体相对帧底再上移的像素（无人机这类主体居中的贴图用）
  *   variant      { hat, prop, outfit }   工人变体的外观差异，同骨架换挂件
  *   projectile   { kind, ... }           投掷型敌人的弹道配置，kind 查 BW.Projectiles
  *   retired      布尔，保留类与美术但不参与刷兵（鸽子已退出名册）
@@ -64,9 +65,10 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         const frameWidth = this.frame.width;
         const frameHeight = this.frame.height;
         this.body.setSize(def.bodyWidth, def.bodyHeight);
+        // bodyOffsetY：贴图主体不在帧底时上移碰撞体（空中无人机在 192 帧里是居中的）
         this.body.setOffset(
             (frameWidth - def.bodyWidth) / 2,
-            frameHeight - def.bodyHeight
+            frameHeight - def.bodyHeight - (def.bodyOffsetY || 0)
         );
         this.body.setMaxVelocity(2000, BW.CONFIG.maxFallSpeed);
         this.body.setCollideWorldBounds(false);

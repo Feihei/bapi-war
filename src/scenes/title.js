@@ -10,6 +10,8 @@ BW.TitleScene = class TitleScene extends Phaser.Scene {
         const width = this.scale.width;
         const height = this.scale.height;
         this.started = false;
+        // 从结算页返回时收掉残留 BGM / 通关号角
+        BW.Music.stop(300);
 
         // 背景渐变
         const bg = this.add.graphics().setDepth(-100);

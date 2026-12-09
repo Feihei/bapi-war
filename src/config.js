@@ -63,7 +63,14 @@ BW.CONFIG = {
         lerp: 0.12,
         // 跟随锚点：角色稳定在屏幕宽度的这个比例处（0.45 略偏左，走进左半屏就开始滚）
         anchorX: 0.45,
-        rightOnly: true
+        rightOnly: true,
+        // 锁屏 wave（Metal Slug 式 scroll-and-stop，docs/research/2026-12-09）：
+        // 带 lockScreen 的刷兵组激活时相机滚向组配置的 lockX 停住，清完该组放行；
+        // 锁定期间玩家被钳在画面内，右缘留出该间隙（贴边可打，但不挤出演出区）。
+        // 关卡里 lockX 推荐取 triggerX - width × anchorX，与到达 trigger 时镜头目标重合
+        lockWave: {
+            playerRightGapPx: 8
+        }
     },
 
     // 动画帧率（9.1）
@@ -77,6 +84,13 @@ BW.CONFIG = {
         sitScootFps: 8,
         // 敌人走动画只有「迈步 + 站立」两帧交替，太快会抽帧，压到 7
         enemyWalkFps: 7
+    },
+
+    // 背景音乐（音效仍由 BW.Sfx 程序化合成）
+    audio: {
+        bgmVolume: 0.32,
+        bgmFadeMs: 700,
+        bgmCrossfadeMs: 500
     },
 
     // 敌人通用表现参数（单体数值来自 src/data/enemies.json）

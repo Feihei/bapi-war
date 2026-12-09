@@ -14,18 +14,30 @@ const ENEMY_ART = [
     ['enemy-stray-dog', 'stray-dog', 6, 6, 12, 12]
 ];
 
+// 工人 6 变体：共用一套骨架，只换工装色与手持工具；key 与程序化占位一致，
+// _createWorkerTextures 发现贴图已存在会自动跳过。
+const WORKER_ART = [
+    ['enemy-worker-shovel', 'worker-shovel', 8, 6, 8, 10],
+    ['enemy-worker-brick', 'worker-brick', 8, 6, 8, 10],
+    ['enemy-worker-drill', 'worker-drill', 8, 6, 8, 10],
+    ['enemy-worker-cart', 'worker-cart', 8, 6, 8, 10],
+    ['enemy-worker-scaffold', 'worker-scaffold', 8, 6, 8, 10],
+    ['enemy-worker-weld', 'worker-weld', 8, 6, 8, 10]
+];
+ENEMY_ART.push(...WORKER_ART);
+
 /*
- * 工人 6 变体（Batch 3）：共用一套骨架，只换安全帽与工装色。
- * 正式美术到位后把下面 6 行并入 ENEMY_ART 即可 —— key 与占位贴图一致，
- * _createWorkerTextures 里的 put 逻辑会自动让位，代码侧不用改：
- *
- *   ['enemy-worker-shovel',   'worker-shovel',   8, 6, 8, 10],
- *   ['enemy-worker-brick',    'worker-brick',    8, 6, 8, 10],
- *   ['enemy-worker-drill',    'worker-drill',    8, 6, 8, 10],
- *   ['enemy-worker-cart',     'worker-cart',     8, 6, 8, 10],
- *   ['enemy-worker-scaffold', 'worker-scaffold', 8, 6, 8, 10],
- *   ['enemy-worker-weld',     'worker-weld',     8, 6, 8, 10]
+ * 机械敌人 5 类：地面 256×256、空中 192×192。
+ * 文件命名是 move-8（不是 walk-8），但实体状态机统一按 `<key>-walk` 播放，
+ * 所以这里加载 move 表、注册成 -walk 动画，实体侧不用改。
  */
+const MACHINE_ART = [
+    ['enemy-cement-mixer', 'cement-mixer', 256, 8, 6, 8, 10],
+    ['enemy-road-roller', 'road-roller', 256, 8, 6, 8, 10],
+    ['enemy-camera-drone', 'camera-drone', 192, 8, 6, 10, 10],
+    ['enemy-survey-drone', 'survey-drone', 192, 8, 6, 10, 10],
+    ['enemy-crane-basket', 'crane-basket', 192, 8, 6, 8, 10]
+];
 
 BW.PreloadScene = class PreloadScene extends Phaser.Scene {
     constructor() {
@@ -92,6 +104,8 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         this.load.image('bg-top-mid', 'assets/bg/top/top-mid-v4.png');
         // Boss 固定镜头专用屋顶背景（1280×720，构图按锁死视口出图）
         this.load.image('bg-top-boss', 'assets/bg/top/top-boss-v2.png');
+        // 攀爬段竖版井道正式图（1280×1600，中间是电梯井）
+        this.load.image('bg-shaft', 'assets/bg/shaft/shaft-v1.png');
 
         // 敌人与道具正式美术（256×256 透明底、脚底基线 y=250；道具沿用占位贴图的原始帧尺寸）
         // 敌人：站立图 + 走路 / 攻击两张 H3 视频抽帧动作表
@@ -107,6 +121,19 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
             });
         });
 
+        // 机械敌人：move 表命名，帧尺寸按地面 / 空中区分
+        MACHINE_ART.forEach(([key, file, frameSize, moveCount, attackCount]) => {
+            this.load.image(key, `assets/sprites/enemies/${file}-idle.png`);
+            this.load.spritesheet(key + '-walk-sheet', `assets/sprites/enemies/${file}-move-${moveCount}-sheet.png`, {
+                frameWidth: frameSize,
+                frameHeight: frameSize
+            });
+            this.load.spritesheet(key + '-attack-sheet', `assets/sprites/enemies/${file}-attack-${attackCount}-sheet.png`, {
+                frameWidth: frameSize,
+                frameHeight: frameSize
+            });
+        });
+
         const propArt = [
             ['enemy-mop', 'enemy-mop'],
             ['tsquare', 'tsquare'],
@@ -118,13 +145,21 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
             this.load.image(key, `assets/sprites/props/${file}.png`);
         });
 
+        // Boss 正式图（塔吊吊厕所；300×340，脚底基线贴近底边）
+        this.load.image('boss-toilet', 'assets/sprites/enemies/boss-toilet-idle.png');
+
         // 关卡与数值配置
         this.load.json('level1', 'src/data/level1.json');
         this.load.json('weapons', 'src/data/weapons.json');
         this.load.json('enemies', 'src/data/enemies.json');
         this.load.json('pickups', 'src/data/pickups.json');
 
-        // 音效全部由 BW.Sfx 在启动时程序化合成，不再加载音频文件
+        // BGM 整轨（场景切换由 BW.Music 负责）；音效仍由 BW.Sfx 程序化合成
+        this.load.audio('bgm-stage1', 'assets/audio/bgm/stage1-street.mp3');
+        this.load.audio('bgm-stage2', 'assets/audio/bgm/stage2-roof.mp3');
+        this.load.audio('bgm-stage3', 'assets/audio/bgm/stage3-climb.mp3');
+        this.load.audio('bgm-boss', 'assets/audio/bgm/boss-toilet.mp3');
+        this.load.audio('bgm-clear', 'assets/audio/bgm/clear-fanfare.mp3');
     }
 
     create() {
@@ -180,6 +215,22 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
                 key: key + '-walk',
                 frames: this.anims.generateFrameNumbers(key + '-walk-sheet', { start: 0, end: walkCount - 1 }),
                 frameRate: walkFps,
+                repeat: -1
+            });
+            this.anims.create({
+                key: key + '-attack',
+                frames: this.anims.generateFrameNumbers(key + '-attack-sheet', { start: 0, end: attackCount - 1 }),
+                frameRate: attackFps,
+                repeat: -1
+            });
+        });
+
+        // 机械的 move 表注册成 -walk，状态机沿用同一套动画键
+        MACHINE_ART.forEach(([key, file, frameSize, moveCount, attackCount, moveFps, attackFps]) => {
+            this.anims.create({
+                key: key + '-walk',
+                frames: this.anims.generateFrameNumbers(key + '-walk-sheet', { start: 0, end: moveCount - 1 }),
+                frameRate: moveFps,
                 repeat: -1
             });
             this.anims.create({

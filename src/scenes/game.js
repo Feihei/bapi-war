@@ -124,11 +124,15 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this._setupDebugToggle();
         this.scene.launch('HudScene');
 
+        BW.Music.attach(this);
+        this._syncBgm();
+
         this.cameras.main.fadeIn(260, 0, 0, 0);
         this.events.once('shutdown', () => {
             BW.CameraMgr.unlock();
             BW.Backdrop.teardown();
             BW.Effects.detach();
+            BW.Music.onSceneShutdown();
             this.scene.stop('HudScene');
         });
     }
@@ -151,6 +155,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         BW.CameraMgr.update(this.player, delta);
 
         this._updateBackdropByPlayer();
+        this._syncBgm();
         this._updateCheckpoint();
         this._cleanupFallenEnemies();
         this._expirePuddles(time);
@@ -212,6 +217,29 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         const target = BW.Backdrop.sectionAt(index);
         if (!target || target.kind === 'horizontal') return;
         BW.Backdrop.setSection(index);
+        this._syncBgm();
+    }
+
+    /*
+     * 按当前关卡段落切 BGM：
+     *   0 街面 / 1 结构层 → stage1 / stage2，攀爬段 → stage3，Boss 场 → boss。
+     * 同一首重复调用会被 BW.Music 直接忽略；Boss 死亡后由 onBossKilled 收尾，
+     * 这里只负责“段落 → 曲子”的映射。
+     */
+    _syncBgm() {
+        // Boss 已死：胜利演出期间不再切回 Boss 曲，等 _finish 放通关号角
+        if (this.bossDefeated) return;
+        const section = BW.Backdrop.sectionAt(BW.Backdrop.current);
+        if (!section) return;
+        let key = 'bgm-stage1';
+        if (section.kind === 'boss') {
+            key = 'bgm-boss';
+        } else if (section.kind === 'climb') {
+            key = 'bgm-stage3';
+        } else if (BW.Backdrop.current >= 1) {
+            key = 'bgm-stage2';
+        }
+        BW.Music.play(key, { loop: true });
     }
 
     // 接近背景区间末尾时接管操作，让主角自动走出画面（Metal Slug 式换场）
@@ -292,6 +320,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         if (!tr) return;
 
         BW.Backdrop.setSection(tr.nextIndex);
+        this._syncBgm();
         BW.CameraMgr.jumpTo(this.player.x - (this.player.body.halfWidth + 60));
 
         // 走入阶段恢复常速
@@ -319,6 +348,18 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         const arena = this.bossArena;
         if (arena && this.boss && this.boss.engaged) {
             const maxX = arena.right - body.halfWidth - 8;
+            if (this.player.x > maxX) {
+                this.player.setX(maxX);
+                body.updateFromGameObject();
+                if (body.velocity.x > 0) body.velocity.x = 0;
+            }
+        }
+
+        // 锁屏 wave：镜头停住期间不许跑出画面右缘（左缘由上方 minX 统一钳制）；
+        // 相机还在向 lockX 靠拢时按当前视野拦，到位后贴齐锁定右缘
+        if (BW.CameraMgr.lockWaveX != null) {
+            const maxX = this.cameras.main.scrollX + this.cameras.main.width
+                - body.halfWidth - BW.CONFIG.camera.lockWave.playerRightGapPx;
             if (this.player.x > maxX) {
                 this.player.setX(maxX);
                 body.updateFromGameObject();
@@ -353,18 +394,6 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             }).setAlpha(0.14).setDepth(-40);
         });
 
-        // Boss 占位（M4 接入战斗）
-        const boss = this.level.boss;
-        const bossY = boss.y != null ? boss.y : this.level.topFloorY;
-        this.add.rectangle(boss.x, bossY - 130, 240, 260, 0xe2e8f0, 0.9)
-            .setDepth(9).setStrokeStyle(6, 0x94a3b8);
-        this.add.rectangle(boss.x, bossY - 250, 200, 90, 0xf1f5f9)
-            .setDepth(9).setStrokeStyle(5, 0x94a3b8);
-        this.add.text(boss.x, bossY - 300, '塔吊吊厕所（M4）', {
-            fontFamily: 'Microsoft YaHei, sans-serif',
-            fontSize: '26px',
-            color: '#e2e8f0'
-        }).setOrigin(0.5).setDepth(9).setAlpha(0.85);
     }
 
     _createPlatforms() {
@@ -491,6 +520,8 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             id: g.id,
             triggerX: g.triggerX,
             placements: g.enemies || [],
+            // Metal Slug 式锁屏 wave：激活时相机锁到 lockScreen.lockX，清完本组放行
+            lockScreen: g.lockScreen || null,
             state: 'pending',
             enemies: [],
             // 出生点离主角太近的敌人先挂起，等拉开距离再刷（防贴脸偷袭）
@@ -506,7 +537,10 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             // 还有敌人在等安全刷出位置时不算清空，否则会提前解锁下一组
             const cleared = active.pending.length === 0
                 && active.enemies.every((e) => e.isDying || !e.active);
-            if (cleared) active.state = 'cleared';
+            if (cleared) {
+                active.state = 'cleared';
+                if (active.lockScreen) BW.CameraMgr.unlockWave();
+            }
             return;
         }
 
@@ -522,11 +556,20 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         group.enemies = [];
         group.pending = [];
 
+        // 锁屏 wave：组激活的同时镜头锁向 lockX（与到达 trigger 时的镜头目标重合，
+        // 视觉上无缝停住），本组敌人全数登场演出、清完后才放行
+        if (group.lockScreen) BW.CameraMgr.lockWave(group.lockScreen.lockX);
+
         const safeGap = BW.CONFIG.enemy.spawnSafeGapPx;
         const now = this.time.now;
 
         group.placements.forEach((placement, index) => {
-            const kind = placement.entry && placement.entry.kind;
+            // entry.prop 引用井盖 / 门等场景固定机关：先解析出真实 kind，
+            // 否则演出类登场会被当成“无登场”而误挂起
+            const prop = placement.entry && placement.entry.prop
+                ? this.spawnPropMap[placement.entry.prop]
+                : null;
+            const kind = prop ? prop.kind : (placement.entry && placement.entry.kind);
 
             // Metal Slug 式登场：从屏幕边缘跑入/飞入，出生点在视野外，
             // 玩家看得见全程进场，不走贴脸挂起
@@ -1020,6 +1063,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
     onBossKilled(boss) {
         // 胜利演出期间免疫一切伤害与重生，避免结算前又被扣命
         this.bossDefeated = true;
+        BW.Music.stop(600);
         BW.SoundMgr.play('boss.die');
         this.addScore(boss.def.score || 3000);
         this.cameras.main.shake(700, 0.014);
@@ -1657,6 +1701,11 @@ BW.GameScene = class GameScene extends Phaser.Scene {
     _finish(victory) {
         if (this.isEnding) return;
         this.isEnding = true;
+        if (victory) {
+            BW.Music.play('bgm-clear', { loop: false, volume: 0.5, fadeMs: 400 });
+        } else {
+            BW.Music.stop(400);
+        }
         BW.SoundMgr.play(victory ? 'victory' : 'defeat');
 
         const score = this.registry.get('score');
