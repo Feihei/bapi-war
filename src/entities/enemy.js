@@ -31,6 +31,9 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.stateTime = 0;
         this.stateDuration = 0;
 
+        // 入场宽限（防贴脸偷袭）：>0 且未到期时不移动/不索敌/接触不伤人，见 beginEntry
+        this.enteringUntil = 0;
+
         this.facing = -1;
         this.baseY = y;
         this.spawnGroupId = placement && placement.groupId;
@@ -78,6 +81,33 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
 
     update(time, delta) {
         if (this.isDying) return;
+
+        // 入场（防偷袭）：演出/宽限期间不索敌、接触不伤人；
+        // edge/door 模式在 delay 结束后走向目标点（跑入登场）
+        if (this.enteringUntil) {
+            this._updateStatus(time);
+            const started = time >= this.entryStartAt;
+            if ((this.entryMode === 'edge' || this.entryMode === 'door') && started) {
+                const cfg = BW.CONFIG.enemy;
+                const dir = this.entryWalkTo >= this.x ? 1 : -1;
+                const arrived = dir > 0
+                    ? this.x >= this.entryWalkTo - cfg.edgeArriveSlackPx
+                    : this.x <= this.entryWalkTo + cfg.edgeArriveSlackPx;
+                const blocked = dir > 0 ? this.body.blocked.right : this.body.blocked.left;
+                if (arrived || blocked || time >= this.enteringUntil) {
+                    this._finishEntry();
+                    return;
+                }
+                this._face(dir);
+                this._move(dir * this.def.speed);
+                return;
+            }
+            this.body.setVelocityX(0);
+            if (time >= this.enteringUntil) {
+                this._finishEntry();
+            }
+            return;
+        }
 
         // 主角复活宽限：短暂停火停走，给玩家喘息窗口
         if (this.scene.enemyFreezeUntil > time) {
@@ -144,6 +174,78 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         } else {
             this.clearTint();
         }
+    }
+
+    isEntering(time) {
+        return this.enteringUntil > 0 && time < this.enteringUntil;
+    }
+
+    /*
+     * 入场（触发器刷兵防偷袭，Metal Slug 式登场）：
+     * mode:
+     *   fade  默认：原地淡入 + 停摆宽限
+     *   edge  屏幕边缘跑入/飞入：从出生点走向 entryWalkTo，期间不索敌不伤人，
+     *         被障碍顶住也提前结束入场交给 AI 处理
+     *   climb 平台边缘扒边爬上 / 井盖升出：位移由场景 tween 驱动，update 停摆
+     *   door  从门内走出：delayMs 等开门动画，然后同 edge 走向 walkTo
+     * 期间接触主角不结算伤害（GameScene._onPlayerTouchEnemy 豁免）；子弹仍可命中。
+     * opts.alpha：登场首帧透明度（climb 直接可见传 1；井盖升出前由场景控制传 0）。
+     * opts.skipFade：完全交给场景控制透明度（井盖升出的 alpha 随升出 tween 变化）。
+     * opts.showAlert：贴脸/身后兜底刷出时额外弹 "!" 提示。
+     */
+    beginEntry(time, opts) {
+        opts = opts || {};
+        const cfg = BW.CONFIG.enemy;
+        this.entryMode = opts.mode || 'fade';
+        this.entryWalkTo = opts.walkTo != null ? opts.walkTo : this.x;
+        this.entryStartAt = time + (opts.delayMs || 0);
+        this.enteringUntil = time + (opts.ms != null ? opts.ms : cfg.spawnEntryMs);
+        this._face(opts.face != null ? opts.face : (this.entryWalkTo >= this.x ? 1 : -1));
+
+        if (this.entryMode === 'edge' || this.entryMode === 'door') {
+            // 跑入登场全程可见，不做透明淡入
+            this.setAlpha(opts.alpha != null ? opts.alpha : 1);
+            this._syncAnim();
+        } else if (opts.skipFade) {
+            // 场景自管透明度（井盖升出：alpha 随升出 tween 从 0 到 1）
+            if (opts.alpha != null) this.setAlpha(opts.alpha);
+        } else {
+            this.setAlpha(opts.alpha != null ? opts.alpha : 0.12);
+            this.scene.tweens.add({
+                targets: this,
+                alpha: 1,
+                duration: 280,
+                ease: 'Quad.easeOut'
+            });
+        }
+
+        if (opts.showAlert) {
+            BW.SoundMgr.play('enemy.telegraph');
+            if (this.scene.showSpawnAlert) {
+                this.scene.showSpawnAlert(this.x, this.y - (this.displayHeight || 120) - 26);
+            }
+        }
+    }
+
+    /*
+     * 入场结束：统一收口。恢复重力、恢复 AI；
+     * 背后偷袭（edgeLeft）冲到主角身后的，巡逻范围对齐到到达点保持原宽度。
+     */
+    _finishEntry() {
+        if (!this.enteringUntil && !this.entryMode) return;
+        this.enteringUntil = 0;
+        this.entryMode = null;
+        this.entryStartAt = 0;
+        this.body.setVelocityX(0);
+        if (!this.def.flying && this.body) this.body.setAllowGravity(true);
+
+        if (this.entryRebasePatrol) {
+            const half = (this.patrolRight - this.patrolLeft) / 2;
+            this.patrolLeft = this.x - half;
+            this.patrolRight = this.x + half;
+            this.entryRebasePatrol = false;
+        }
+        this._setState('idle');
     }
 
     _setState(state, duration) {
@@ -382,7 +484,10 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
     _die(opts) {
         this.isDying = true;
         this.state = 'death';
+        // 入场 tween（爬升 / 井盖升出）随死亡终止；注意先杀再建，不能误杀下面的尸体淡出 tween
+        this.scene.tweens.killTweensOf(this);
         this.setTintFill(0xffffff);
+        this.setAlpha(1);
         if (this.anims) this.anims.stop();
 
         if (this.body) {

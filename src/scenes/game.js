@@ -109,6 +109,9 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         // 最近一次站稳的落脚点：死亡后在此原地复活
         this.safeRespawn = { x: this.player.x, y: this.player.y };
 
+        // 登场演出固定物（井盖 / 门）登记表，由 mechanisms 的 manhole/door kind 填充
+        this.spawnPropMap = {};
+        this._bakeSpawnProps();
         this._initSpawnGroups();
         this._createCrates();
         this._createBoss();
@@ -426,13 +429,72 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
     // ---------- 触发器刷兵（策划案 6.4） ----------
 
+    // 登场演出物件贴图（程序化占位；正式美术到位后同 key 替换即可）
+    _bakeSpawnProps() {
+        if (this.textures.exists('prop-manhole')) return;
+        const g = this.make.graphics({ x: 0, y: 0, add: false });
+
+        // 井盖：侧视扁椭圆，铸铁条纹
+        g.fillStyle(0x2c333b, 1);
+        g.fillEllipse(32, 12, 64, 18);
+        g.fillStyle(0x4c5561, 1);
+        g.fillEllipse(32, 9, 54, 11);
+        g.lineStyle(2, 0x1c2127, 1);
+        g.strokeEllipse(32, 12, 64, 18);
+        g.lineStyle(2, 0x333b45, 1);
+        g.beginPath();
+        g.moveTo(16, 9);
+        g.lineTo(48, 9);
+        g.strokePath();
+        g.generateTexture('prop-manhole', 64, 20);
+        g.clear();
+
+        /*
+         * 工棚门面（场景固定建筑，关卡加载即存在）：两侧矮砖墙 + 门框 + 顶檐，
+         * 门洞居中宽 110；门板单独一张贴图做开门动画，也可被打碎。
+         */
+        g.fillStyle(0x4b4642, 1);
+        g.fillRect(0, 0, 220, 16);
+        g.fillStyle(0x8a8078, 1);
+        g.fillRect(0, 16, 220, 5);
+        // 矮砖墙：底色 + 砖缝
+        g.fillStyle(0x6e6259, 1);
+        g.fillRect(0, 21, 220, 145);
+        g.fillStyle(0x5d534b, 1);
+        for (let wy = 21; wy < 166; wy += 18) {
+            g.fillRect(0, wy, 220, 2);
+            for (let wx = (wy / 18) % 2 ? 0 : 22; wx < 220; wx += 44) {
+                g.fillRect(wx, wy, 2, 18);
+            }
+        }
+        // 门框与门洞
+        g.fillStyle(0x4a3826, 1);
+        g.fillRect(49, 16, 122, 174);
+        g.fillStyle(0x241b12, 1);
+        g.fillRect(55, 22, 110, 168);
+        g.generateTexture('prop-doorhouse', 220, 190);
+        g.clear();
+
+        // 门板：亮木色 + 把手
+        g.fillStyle(0x6b4a2b, 1);
+        g.fillRect(0, 0, 108, 168);
+        g.fillStyle(0x7d5836, 1);
+        g.fillRect(6, 6, 96, 156);
+        g.fillStyle(0x2b2219, 1);
+        g.fillRect(88, 78, 11, 16);
+        g.generateTexture('prop-door-panel', 108, 168);
+        g.destroy();
+    }
+
     _initSpawnGroups() {
         this.spawnGroups = (this.level.spawnGroups || []).map((g) => ({
             id: g.id,
             triggerX: g.triggerX,
             placements: g.enemies || [],
             state: 'pending',
-            enemies: []
+            enemies: [],
+            // 出生点离主角太近的敌人先挂起，等拉开距离再刷（防贴脸偷袭）
+            pending: []
         }));
     }
 
@@ -440,7 +502,10 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         // 同时只允许一个组处于激活状态，清空后解锁下一组
         const active = this.spawnGroups.find((g) => g.state === 'active');
         if (active) {
-            const cleared = active.enemies.every((e) => e.isDying || !e.active);
+            this._flushPendingSpawns(active);
+            // 还有敌人在等安全刷出位置时不算清空，否则会提前解锁下一组
+            const cleared = active.pending.length === 0
+                && active.enemies.every((e) => e.isDying || !e.active);
             if (cleared) active.state = 'cleared';
             return;
         }
@@ -455,40 +520,289 @@ BW.GameScene = class GameScene extends Phaser.Scene {
     _spawnGroup(group) {
         group.state = 'active';
         group.enemies = [];
+        group.pending = [];
+
+        const safeGap = BW.CONFIG.enemy.spawnSafeGapPx;
+        const now = this.time.now;
 
         group.placements.forEach((placement, index) => {
-            const enemy = this._createEnemy(placement);
-            if (!enemy) return;
+            const kind = placement.entry && placement.entry.kind;
 
-            enemy.spawnGroupId = group.id;
-            enemy.dropKey = group.id + '#' + index;
-            group.enemies.push(enemy);
-            this.enemyGroup.add(enemy);
-
-            // Arcade Group.add 会用组默认值盖掉构造期的物理设置（Batch 2 踩过的坑），
-            // 空中敌人入组后要把重力重新关掉，否则一进 alert/attack 就往下掉。
-            if (enemy.def.flying && enemy.body) {
-                enemy.body.setAllowGravity(false);
-                enemy.body.setVelocityY(0);
+            // Metal Slug 式登场：从屏幕边缘跑入/飞入，出生点在视野外，
+            // 玩家看得见全程进场，不走贴脸挂起
+            if (kind === 'edgeRight' || kind === 'edgeLeft') {
+                this._spawnEdge(group, placement, index, kind);
+                return;
             }
+
+            // 出生点距主角太近会“贴脸刷出”（试玩反馈）：推迟到拉开距离再刷，
+            // 超时兜底强制刷出（带 "!" 预警）。演出类登场（爬升/井盖/开门）
+            // 的进场动画本身就是预告，不再挂起
+            if (!kind && Math.abs(placement.x - this.player.x) < safeGap) {
+                group.pending.push({ placement, index, requestedAt: now });
+                return;
+            }
+            this._spawnPlacement(group, placement, index);
         });
     }
 
-    _createEnemy(placement) {
+    _flushPendingSpawns(group) {
+        if (!group.pending.length) return;
+        const cfg = BW.CONFIG.enemy;
+        const now = this.time.now;
+
+        for (let i = group.pending.length - 1; i >= 0; i--) {
+            const item = group.pending[i];
+            const dx = item.placement.x - this.player.x;
+            // 主角继续推进，出生点前后拉开到安全距离即可；超时则强制刷出
+            const safe = Math.abs(dx) >= cfg.spawnSafeGapPx;
+            const force = now - item.requestedAt >= cfg.spawnForceMs;
+            if (!safe && !force) continue;
+
+            this._spawnPlacement(group, item.placement, item.index, {
+                // 贴脸兜底或身后增援玩家看不到，都弹 "!" 提醒
+                showAlert: !safe || dx < 0
+            });
+            group.pending.splice(i, 1);
+        }
+    }
+
+    _spawnPlacement(group, placement, index, entryOpts) {
+        const cfg = BW.CONFIG.enemy;
+        // entry.prop 引用场景固定机关（井盖/门），kind 由机关数据决定；
+        // 引用缺失时回退默认淡入，不阻断刷兵
+        const prop = placement.entry && placement.entry.prop
+            ? this.spawnPropMap[placement.entry.prop]
+            : null;
+        const kind = prop ? prop.kind : (placement.entry && placement.entry.kind);
+        let enemy = null;
+
+        if (kind === 'climb') {
+            // 从平台边缘下方扒边爬上：先停摆 + tween 升到站台缘，
+            // 然后同 edge 登场自己跑进战场位（delayMs 后接力）
+            const landY = this._resolvePlacementY(placement);
+            const startX = placement.entry.climbX != null ? placement.entry.climbX : placement.x;
+            const walkTo = placement.entry.walkTo != null ? placement.entry.walkTo : placement.x;
+            enemy = this._createEnemy(placement, { x: startX, y: landY + cfg.climbRisePx });
+            if (!enemy) return;
+            this._attachSpawnEnemy(group, enemy, index);
+            enemy.body.setAllowGravity(false);
+            const walkMs = Math.ceil(
+                Math.abs(walkTo - startX) / Math.max(enemy.def.speed, 60) * 1000
+            );
+            enemy.beginEntry(this.time.now, {
+                mode: 'edge',
+                walkTo,
+                delayMs: cfg.climbMs,
+                ms: cfg.climbMs + walkMs + 400,
+                alpha: 1
+            });
+            this.tweens.add({
+                targets: enemy,
+                y: landY,
+                duration: cfg.climbMs,
+                ease: 'Sine.easeOut',
+                onComplete: () => {
+                    // 站上台缘后恢复重力，交给 edge 行走接力
+                    if (enemy.active && !enemy.isDying && !enemy.def.flying) {
+                        enemy.body.setAllowGravity(true);
+                    }
+                }
+            });
+        } else if (kind === 'manhole') {
+            // 井盖爬出：井盖是场景固定物（关卡加载即常驻），敌人从盖下同步升出
+            const landY = prop ? prop.y : this._resolvePlacementY(placement);
+            enemy = this._createEnemy(placement, {
+                x: prop ? prop.x : placement.x,
+                y: landY + cfg.climbRisePx
+            });
+            if (!enemy) return;
+            this._attachSpawnEnemy(group, enemy, index);
+            this._playManholeSpawn(enemy, prop || { x: placement.x, y: landY, cover: null });
+        } else if (kind === 'door') {
+            // 建筑门走出：门是场景固定建筑，门板可被提前炸碎（碎后空门洞直接走出）
+            const landY = prop ? prop.y : this._resolvePlacementY(placement);
+            enemy = this._createEnemy(placement, { x: prop ? prop.x : placement.x, y: landY });
+            if (!enemy) return;
+            this._attachSpawnEnemy(group, enemy, index);
+            this._playDoorSpawn(enemy, prop || { x: placement.x, y: landY, frame: null, panel: null });
+        } else {
+            enemy = this._createEnemy(placement);
+            if (!enemy) return;
+            this._attachSpawnEnemy(group, enemy, index);
+            // 入场宽限：淡入现身 + 短暂停摆，杜绝“凭空出现”的贴脸即死
+            enemy.beginEntry(this.time.now, entryOpts);
+        }
+    }
+
+    // 刷兵入组公共处理：标记、入表、入物理组
+    _attachSpawnEnemy(group, enemy, index) {
+        enemy.spawnGroupId = group.id;
+        enemy.dropKey = group.id + '#' + index;
+        group.enemies.push(enemy);
+        this.enemyGroup.add(enemy);
+
+        // Arcade Group.add 会用组默认值盖掉构造期的物理设置（Batch 2 踩过的坑），
+        // 空中敌人入组后要把重力重新关掉，否则一进 alert/attack 就往下掉。
+        if (enemy.def.flying && enemy.body) {
+            enemy.body.setAllowGravity(false);
+            enemy.body.setVelocityY(0);
+        }
+    }
+
+    /*
+     * 屏幕边缘登场（Metal Slug 式）：
+     * edgeRight 右缘外出生跑入/飞入到战场位（主力）；
+     * edgeLeft 左缘外出生冲到主角身后偷袭，到达后巡逻范围对齐到达点。
+     */
+    _spawnEdge(group, placement, index, kind) {
+        const cfg = BW.CONFIG.enemy;
+        const cam = this.cameras.main;
+        const def = BW.DATA.enemies[placement.type] || {};
+        const y = this._resolvePlacementY(placement);
+
+        let spawnX;
+        let walkTo;
+        let rebasePatrol = false;
+        if (kind === 'edgeRight') {
+            spawnX = cam.scrollX + cam.width + cfg.edgeSpawnOffPx;
+            // 目标点钳在视野内，避免朝屏外走
+            walkTo = Math.max(
+                Math.min(placement.x, spawnX - 160),
+                cam.scrollX + 120
+            );
+        } else {
+            spawnX = cam.scrollX - cfg.edgeSpawnOffPx;
+            walkTo = placement.entry.walkTo != null
+                ? placement.entry.walkTo
+                : this.player.x - cfg.edgeLeftBackPx;
+            rebasePatrol = true;
+        }
+
+        const enemy = this._createEnemy(placement, { x: spawnX, y });
+        if (!enemy) return;
+        this._attachSpawnEnemy(group, enemy, index);
+
+        // 跑入时长按距离与速度给足，到达即提前结束入场；背后偷袭另给一声 telegraph
+        const dist = Math.abs(walkTo - spawnX);
+        const speed = Math.max(def.speed || 120, 60);
+        enemy.beginEntry(this.time.now, {
+            mode: 'edge',
+            walkTo,
+            ms: Math.ceil(dist / speed * 1000) + 600
+        });
+        enemy.entryRebasePatrol = rebasePatrol;
+        if (rebasePatrol) BW.SoundMgr.play('enemy.telegraph');
+    }
+
+    /*
+     * 井盖登场：井盖是场景固定物（mechanisms 里 manhole kind 创建，常驻贴地），
+     * 敌人触发时盖子被顶开斜飞落旁（留在场上），敌人同步从地下升出再走位。
+     */
+    _playManholeSpawn(enemy, prop) {
+        const cfg = BW.CONFIG.enemy;
+        const cover = prop.cover;
+
+        enemy.setAlpha(0);
+        enemy.body.setAllowGravity(false);
+        enemy.beginEntry(this.time.now, {
+            mode: 'edge',
+            walkTo: prop.x,
+            delayMs: cfg.propInMs + cfg.manholeHoldMs,
+            ms: cfg.propInMs + cfg.manholeHoldMs + cfg.climbMs + 400,
+            skipFade: true,
+            alpha: 0
+        });
+        BW.SoundMgr.play('enemy.telegraph');
+
+        const liftAt = cfg.propInMs + cfg.manholeHoldMs;
+        this.tweens.add({
+            targets: enemy,
+            y: enemy._entryLandY,
+            alpha: 1,
+            delay: liftAt,
+            duration: cfg.climbMs,
+            ease: 'Sine.easeOut',
+            onComplete: () => {
+                if (enemy.active && !enemy.isDying && !enemy.def.flying) {
+                    enemy.body.setAllowGravity(true);
+                }
+            }
+        });
+        // 掀盖：斜飞落在一旁（盖子是固定物，掀开后保持开盖状态）
+        if (cover && cover.active) {
+            this.tweens.add({
+                targets: cover,
+                x: prop.x + 46,
+                angle: -115,
+                y: prop.y - 8,
+                delay: Math.max(liftAt - 60, 0),
+                duration: 320,
+                ease: 'Cubic.easeOut'
+            });
+        }
+    }
+
+    /*
+     * 门登场：门是场景固定建筑（mechanisms 里 door kind 创建，常驻可见），
+     * 门板可被主角提前打碎：面板还在 → 开门演出后走出；
+     * 已被炸碎 → 从空门洞直接冲出（小尘土提示）。门框始终保留。
+     */
+    _playDoorSpawn(enemy, prop) {
+        const cfg = BW.CONFIG.enemy;
+        const panel = prop.panel;
+        const panelAlive = !!(panel && panel.active && !panel.broken);
+
+        if (panelAlive) {
+            // 开门板：绕左轴收窄（scaleX 压缩模拟透视），敌人同步走出
+            this.tweens.add({
+                targets: panel,
+                scaleX: 0.12,
+                delay: cfg.propInMs,
+                duration: cfg.doorOpenMs,
+                ease: 'Cubic.easeOut'
+            });
+            enemy.beginEntry(this.time.now, {
+                mode: 'door',
+                walkTo: prop.x - 100,
+                delayMs: cfg.propInMs + cfg.doorOpenMs * 0.6,
+                ms: cfg.propInMs + cfg.doorOpenMs + 1100
+            });
+        } else {
+            // 门板已被炸碎：从空门洞直接走出（更短的前摇），门框仍在
+            this._showBurst(prop.x, prop.y - 80, 30, 0x6b4a2b);
+            enemy.beginEntry(this.time.now, {
+                mode: 'door',
+                walkTo: prop.x - 100,
+                delayMs: cfg.propInMs,
+                ms: cfg.propInMs + 900
+            });
+        }
+        BW.SoundMgr.play('enemy.telegraph');
+    }
+
+    // placement 的落点 y：显式 y 优先，飞行按高度带，其余落地面
+    _resolvePlacementY(placement) {
+        if (placement.y != null) return placement.y;
+        const def = BW.DATA.enemies[placement.type] || {};
+        const bands = BW.CONFIG.enemy.heightBands || {};
+        if (def.flying && def.heightBand && bands[def.heightBand] != null) {
+            return this.level.groundY - bands[def.heightBand];
+        }
+        return this.level.groundY;
+    }
+
+    _createEnemy(placement, pos) {
         const Cls = BW.EnemyTypes.get(placement.type);
         if (!Cls) return null;
 
-        // 空中敌人没给 y 时按高度带解析（low / mid / high 相对地面）
-        const def = BW.DATA.enemies[placement.type] || {};
-        let y = placement.y;
-        if (y == null) {
-            const bands = BW.CONFIG.enemy.heightBands || {};
-            y = (def.flying && def.heightBand && bands[def.heightBand] != null)
-                ? this.level.groundY - bands[def.heightBand]
-                : this.level.groundY;
-        }
-
-        return new Cls(this, placement.x, y, placement);
+        // pos 可选覆盖出生点（屏幕边缘登场 / 登场演出的起点）
+        const x = pos && pos.x != null ? pos.x : placement.x;
+        const y = pos && pos.y != null ? pos.y : this._resolvePlacementY(placement);
+        const enemy = new Cls(this, x, y, placement);
+        // 登场演出用的最终落点（climb / manhole 的 tween 目标）
+        enemy._entryLandY = this._resolvePlacementY(placement);
+        return enemy;
     }
 
     // ---------- 场景机关（策划案 6.5，按 kind 查 BW.Mechanisms） ----------
@@ -816,8 +1130,11 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             (enemy) => !(enemy.def && enemy.def.heavy),
             this
         );
-        this.physics.add.collider(this.player, this.crateGroup);
-        this.physics.add.collider(this.enemyGroup, this.crateGroup);
+        // 门板（可破坏掩体）不参与实体碰撞：只吃伤害，角色与出场的敌人可穿过；
+        // 木箱 / 宝箱保持挡路不变
+        const crateSolid = (a, b) => a.mechKind !== 'door' && b.mechKind !== 'door';
+        this.physics.add.collider(this.player, this.crateGroup, null, crateSolid, this);
+        this.physics.add.collider(this.enemyGroup, this.crateGroup, null, crateSolid, this);
 
         // 施工电梯：站上去由 Mechanisms.elevator 的 tick 按几何判定载人并升降
         this.physics.add.collider(this.player, this.movingGroup);
@@ -946,6 +1263,8 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
     _onPlayerTouchEnemy(player, enemy) {
         if (!enemy.active || enemy.isDying) return;
+        // 入场宽限内接触不结算伤害，避免"凭空出现"贴脸即死（试玩反馈）
+        if (enemy.isEntering(this.time.now)) return;
         this._onPlayerHit();
     }
 
@@ -1310,6 +1629,28 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             duration: BW.CONFIG.enemy.scorePopupDurationMs,
             ease: 'Quad.easeOut',
             onComplete: () => popup.destroy()
+        });
+    }
+
+    // 敌人贴脸 / 身后刷出时的 "!" 预警（配合入场宽限，给玩家反应窗口）
+    showSpawnAlert(x, y) {
+        const alert = this.add.text(x, y, '!', {
+            fontFamily: 'Consolas, monospace',
+            fontSize: '30px',
+            fontStyle: 'bold',
+            color: '#f87171',
+            stroke: '#0f172a',
+            strokeThickness: 5
+        }).setOrigin(0.5).setDepth(40);
+
+        this.tweens.add({
+            targets: alert,
+            y: y - 34,
+            scale: 1.25,
+            alpha: 0,
+            duration: 850,
+            ease: 'Quad.easeOut',
+            onComplete: () => alert.destroy()
         });
     }
 

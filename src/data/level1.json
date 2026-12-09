@@ -52,42 +52,42 @@
             "id": "g1",
             "triggerX": 0,
             "enemies": [
-                { "type": "shovelWorker", "x": 760, "patrolLeft": 620, "patrolRight": 940 },
-                { "type": "shovelWorker", "x": 980, "patrolLeft": 900, "patrolRight": 1120 }
+                { "type": "shovelWorker", "x": 760, "patrolLeft": 620, "patrolRight": 940, "entry": { "kind": "edgeRight" } },
+                { "type": "shovelWorker", "x": 980, "patrolLeft": 900, "patrolRight": 1120, "entry": { "kind": "edgeRight" } }
             ]
         },
         {
             "id": "g2",
             "triggerX": 1200,
             "enemies": [
-                { "type": "shovelWorker", "x": 1290, "patrolLeft": 1150, "patrolRight": 1450 },
-                { "type": "brickWorker", "x": 1560, "patrolLeft": 1420, "patrolRight": 1760 },
-                { "type": "brickWorker", "x": 1780, "patrolLeft": 1650, "patrolRight": 1900 }
+                { "type": "shovelWorker", "x": 1290, "patrolLeft": 1150, "patrolRight": 1450, "entry": { "prop": "mh1" } },
+                { "type": "brickWorker", "x": 1560, "patrolLeft": 1420, "patrolRight": 1760, "entry": { "kind": "edgeRight" } },
+                { "type": "brickWorker", "x": 1780, "patrolLeft": 1650, "patrolRight": 1900, "entry": { "kind": "edgeRight" } }
             ]
         },
         {
             "id": "g3",
             "triggerX": 1900,
             "enemies": [
-                { "type": "drillWorker", "x": 1990, "patrolLeft": 1860, "patrolRight": 2160 },
-                { "type": "cartWorker", "x": 2240, "patrolLeft": 2120, "patrolRight": 2420 },
-                { "type": "drillWorker", "x": 2440, "patrolLeft": 2320, "patrolRight": 2560 }
+                { "type": "drillWorker", "x": 1990, "patrolLeft": 1860, "patrolRight": 2160, "entry": { "prop": "door1" } },
+                { "type": "cartWorker", "x": 2240, "patrolLeft": 2120, "patrolRight": 2420, "entry": { "kind": "edgeRight" } },
+                { "type": "drillWorker", "x": 2440, "patrolLeft": 2320, "patrolRight": 2560, "entry": { "kind": "edgeRight" } }
             ]
         },
         {
             "id": "g4",
             "triggerX": 2600,
             "enemies": [
-                { "type": "scaffoldWorker", "x": 2700, "patrolLeft": 2600, "patrolRight": 2860 },
-                { "type": "weldWorker", "x": 2900, "patrolLeft": 2820, "patrolRight": 3000 }
+                { "type": "scaffoldWorker", "x": 2700, "patrolLeft": 2600, "patrolRight": 2860, "entry": { "kind": "edgeRight" } },
+                { "type": "weldWorker", "x": 2900, "patrolLeft": 2820, "patrolRight": 3000, "entry": { "kind": "edgeRight" } }
             ]
         },
         {
             "id": "g5",
             "triggerX": 3050,
             "enemies": [
-                { "type": "strayDog", "x": 3150, "patrolLeft": 3050, "patrolRight": 3300 },
-                { "type": "cleanerLady", "x": 3180 },
+                { "type": "strayDog", "x": 3150, "patrolLeft": 3050, "patrolRight": 3300, "entry": { "kind": "climb", "climbX": 3040, "walkTo": 3150 } },
+                { "type": "cleanerLady", "x": 3180, "entry": { "kind": "edgeRight" } },
                 { "type": "architect", "x": 3300, "y": 1270, "patrolLeft": 3160, "patrolRight": 3460 }
             ]
         },
@@ -95,9 +95,9 @@
             "id": "g6",
             "triggerX": 3900,
             "enemies": [
-                { "type": "demolitionBrute", "x": 4000, "patrolLeft": 3800, "patrolRight": 4300 },
-                { "type": "guard", "x": 4150, "patrolLeft": 4000, "patrolRight": 4350 },
-                { "type": "deliveryRider", "x": 4300, "patrolLeft": 4200, "patrolRight": 4380 },
+                { "type": "demolitionBrute", "x": 4000, "patrolLeft": 3800, "patrolRight": 4300, "entry": { "kind": "edgeRight" } },
+                { "type": "guard", "x": 4150, "patrolLeft": 4000, "patrolRight": 4350, "entry": { "prop": "door2" } },
+                { "type": "deliveryRider", "x": 4300, "patrolLeft": 4200, "patrolRight": 4380, "entry": { "kind": "edgeLeft" } },
                 { "type": "architect", "x": 3700, "y": 1140, "patrolLeft": 3540, "patrolRight": 3830 }
             ]
         },
@@ -105,24 +105,24 @@
             "id": "g7",
             "triggerX": 4800,
             "enemies": [
-                { "type": "cementMixer", "x": 4900, "patrolLeft": 4560, "patrolRight": 5180, "elite": true },
-                { "type": "cameraDrone", "x": 5000, "y": 1080, "patrolLeft": 4700, "patrolRight": 5150 }
+                { "type": "cementMixer", "x": 4900, "patrolLeft": 4560, "patrolRight": 5180, "elite": true, "entry": { "kind": "edgeRight" } },
+                { "type": "cameraDrone", "x": 5000, "y": 1080, "patrolLeft": 4700, "patrolRight": 5150, "entry": { "kind": "edgeRight" } }
             ]
         },
         {
             "id": "g8",
             "triggerX": 5600,
             "enemies": [
-                { "type": "surveyDrone", "x": 5650, "y": 1040, "patrolLeft": 5400, "patrolRight": 6050 },
-                { "type": "strayDog", "x": 5700, "patrolLeft": 5600, "patrolRight": 5950 },
-                { "type": "cleanerLady", "x": 5820 }
+                { "type": "surveyDrone", "x": 5650, "y": 1040, "patrolLeft": 5400, "patrolRight": 6050, "entry": { "kind": "edgeRight" } },
+                { "type": "strayDog", "x": 5700, "patrolLeft": 5600, "patrolRight": 5950, "entry": { "kind": "edgeRight" } },
+                { "type": "cleanerLady", "x": 5820, "entry": { "kind": "edgeRight" } }
             ]
         },
         {
             "id": "g9",
             "triggerX": 6400,
             "enemies": [
-                { "type": "roadRoller", "x": 6500, "patrolLeft": 6240, "patrolRight": 6780, "elite": true },
+                { "type": "roadRoller", "x": 6500, "patrolLeft": 6240, "patrolRight": 6780, "elite": true, "entry": { "kind": "edgeRight" } },
                 { "type": "architect", "x": 6400, "y": 1270, "patrolLeft": 6380, "patrolRight": 6620 }
             ]
         },
@@ -130,9 +130,9 @@
             "id": "g10",
             "triggerX": 6820,
             "enemies": [
-                { "type": "cameraDrone", "x": 6900, "y": 1150, "patrolLeft": 6860, "patrolRight": 7130 },
-                { "type": "craneBasket", "x": 6970, "y": 1020, "patrolLeft": 6870, "patrolRight": 7120 },
-                { "type": "surveyDrone", "x": 7060, "y": 900, "patrolLeft": 6880, "patrolRight": 7130 }
+                { "type": "cameraDrone", "x": 6900, "y": 1150, "patrolLeft": 6860, "patrolRight": 7130, "entry": { "kind": "edgeRight" } },
+                { "type": "craneBasket", "x": 6970, "y": 1020, "patrolLeft": 6870, "patrolRight": 7120, "entry": { "kind": "edgeRight" } },
+                { "type": "surveyDrone", "x": 7060, "y": 900, "patrolLeft": 6880, "patrolRight": 7130, "entry": { "kind": "edgeRight" } }
             ]
         }
     ],
@@ -151,7 +151,11 @@
         { "id": "elev1", "kind": "elevator", "x": 6930, "y": 1420, "width": 220, "height": 40, "topY": 720, "speed": 200 },
         { "id": "hook1", "kind": "hook", "x": 6880, "y": 760, "length": 320, "amplitude": 0.5, "period": 2600, "phase": 0 },
         { "id": "hook2", "kind": "hook", "x": 7060, "y": 760, "length": 300, "amplitude": 0.55, "period": 3300, "phase": 1600 },
-        { "id": "hook3", "kind": "hook", "x": 6970, "y": 980, "length": 240, "amplitude": 0.45, "period": 2900, "phase": 800 }
+        { "id": "hook3", "kind": "hook", "x": 6970, "y": 980, "length": 240, "amplitude": 0.45, "period": 2900, "phase": 800 },
+
+        { "id": "mh1", "kind": "manhole", "x": 1290, "y": 1320 },
+        { "id": "door1", "kind": "door", "x": 1990, "y": 1400, "hp": 3 },
+        { "id": "door2", "kind": "door", "x": 4150, "y": 1400, "hp": 3 }
     ],
     "backdrop": {
         "dim": { "top": 0.06, "bottom": 0.3 },

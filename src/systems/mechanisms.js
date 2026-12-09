@@ -107,6 +107,61 @@ BW.Mechanisms.add('chest', {
 });
 
 /*
+ * 井盖：场景固定物，关卡加载即贴地常驻（随视口推移自然出现，不闪现）。
+ * 不可破坏、无物理体；敌人触发 manhole 登场时由场景掀盖演出操纵盖子。
+ * 登记进 scene.spawnPropMap 供 placement.entry.prop 引用。
+ */
+BW.Mechanisms.add('manhole', {
+    create(scene, def) {
+        const cover = scene.add.image(def.x, def.y, 'prop-manhole')
+            .setOrigin(0.5, 1).setDepth(16);
+        cover.mechDef = def;
+        cover.mechKind = 'manhole';
+        scene.spawnPropMap[def.id] = { kind: 'manhole', x: def.x, y: def.y, cover, panel: null };
+        // 无逐帧驱动需求
+        return null;
+    }
+});
+
+/*
+ * 建筑门（可破坏）：工棚门面（矮墙+门框+顶檐）关卡加载即常驻，
+ * 门板进 crateGroup 成为可破坏掩体——子弹 / 洁厕灵爆炸 / 近战都能打碎。
+ * 门板碎裂后门框保留（空门洞），敌人照常从门内走出，只是没有开门演出。
+ */
+BW.Mechanisms.add('door', {
+    create(scene, def) {
+        const frame = scene.add.image(def.x, def.y, 'prop-doorhouse')
+            .setOrigin(0.5, 1).setDepth(18);
+        const panel = scene.add.image(def.x - 55, def.y, 'prop-door-panel')
+            .setOrigin(0, 1).setDepth(20);
+        scene.crateGroup.add(panel);
+        // 先按显示尺寸定位，再把判定体收窄为门板居中窄条（门板侧视很薄，
+        // 避免打到门旁空气）；注意 updateFromGameObject 会重置 body 尺寸，顺序不能反
+        panel.body.updateFromGameObject();
+        panel.body.setSize(26, 168, true);
+
+        panel.mechDef = def;
+        panel.mechKind = 'door';
+        panel.isChest = false;
+        panel.hp = def.hp || BW.CONFIG.crate.doorHp;
+        scene.spawnPropMap[def.id] = { kind: 'door', x: def.x, y: def.y, frame, panel };
+        return null;
+    },
+    onHit(scene, mech, damage) {
+        damageMechanism(scene, mech, damage, () => {
+            const def = mech.mechDef;
+            const prop = scene.spawnPropMap[def.id];
+            if (prop) prop.panel = null;
+            // 开门动画用的 tween 一并清掉，避免作用于已碎门板
+            scene.tweens.killTweensOf(mech);
+            scene.addScore(BW.CONFIG.crate.score);
+            scene._showScorePopup(mech.x, mech.y - 60, BW.CONFIG.crate.score);
+            scene._showBurst(mech.x, mech.y - 70, 52, 0x6b4a2b);
+        });
+    }
+});
+
+/*
  * 施工电梯（策划案 6.5）：两点之间往返的移动平台。
  * 有人站上去就升到 topY，人离开后自动落回 bottomY；
  * 载人时把玩家一起平移，避免"平台上升、人被落下再弹起"的抖动。

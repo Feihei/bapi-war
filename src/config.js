@@ -98,7 +98,29 @@ BW.CONFIG = {
         puddleSlow: 0.45,
         puddleSlowMs: 260,
         // 空中机械的巡逻高度带，相对关卡地面（7.2：不追进狭窄通道）
-        heightBands: { low: 200, mid: 330, high: 470 }
+        heightBands: { low: 200, mid: 330, high: 470 },
+        // 触发器刷兵防偷袭（试玩反馈：敌人凭空出现造成意外死亡）：
+        // 出生点距主角小于安全距离时推迟刷出，等主角推进拉开距离再进场；
+        // 所有刷出敌人进入入场宽限（不移动/不索敌/接触不伤人），
+        // 贴脸或背后刷出的兜底情况额外弹 "!" 预警
+        spawnSafeGapPx: 420,
+        spawnEntryMs: 650,
+        spawnForceMs: 2200,
+        // Metal Slug 式登场演出（试玩反馈第二轮：敌人要有“看得见的进场”）：
+        // edgeRight/edgeLeft = 屏幕边缘跑入或飞入（右缘主力、左缘背后偷袭）；
+        // climb = 从平台边缘下方扒边爬上；manhole = 从固定井盖爬出；door = 从固定建筑门走出。
+        // 井盖与门是关卡 mechanisms 数据里的场景固定机关（随视口推移自然出现，不闪现）；
+        // 门板可被主角子弹/爆炸提前打碎，碎后敌人从空门洞直接走出。
+        // 全部登场让玩家看到敌人进场全程，配合入场宽限杜绝偷袭感；
+        // 演出类（climb/manhole/door）的进场动画本身就是预告，不再走贴脸挂起
+        edgeSpawnOffPx: 70,
+        edgeArriveSlackPx: 16,
+        edgeLeftBackPx: 100,
+        climbRisePx: 150,
+        climbMs: 640,
+        propInMs: 180,
+        manholeHoldMs: 280,
+        doorOpenMs: 300
     },
 
     // 近战：厕所吸盘（5.2）
@@ -156,7 +178,9 @@ BW.CONFIG = {
     crate: {
         size: 64,
         score: 50,
-        chestScore: 100
+        chestScore: 100,
+        // 可破坏门（工棚门面）的默认耐久，数据里 def.hp 可覆盖
+        doorHp: 3
     },
 
     // 掉落物（5.7）
