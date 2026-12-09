@@ -513,6 +513,32 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         g.fillStyle(0x2b2219, 1);
         g.fillRect(88, 78, 11, 16);
         g.generateTexture('prop-door-panel', 108, 168);
+        g.clear();
+
+        /*
+         * 警报发电机（刷兵源压力阀目标物）：柴油发电机座 + 散热格栅 +
+         * 黄黑警示条 + 排气管 + 红色警报灯罩；灯罩脉动由机关 create 的
+         * alpha tween 呈现。占位程序化绘制，后续接正式美术同 key 替换。
+         */
+        g.fillStyle(0x111827, 1);          // 排气管
+        g.fillRect(46, 0, 8, 14);
+        g.fillStyle(0x7f1d1d, 1);          // 红色警报灯罩
+        g.fillRect(12, 2, 12, 12);
+        g.fillStyle(0xef4444, 1);
+        g.fillRect(14, 4, 8, 8);
+        g.fillStyle(0x4b5563, 1);          // 顶盖
+        g.fillRect(2, 12, 60, 8);
+        g.fillStyle(0x374151, 1);          // 机身
+        g.fillRect(6, 20, 52, 62);
+        g.fillStyle(0x1f2937, 1);          // 散热格栅
+        for (let i = 0; i < 4; i++) g.fillRect(14, 28 + i * 9, 36, 3);
+        g.fillStyle(0xf59e0b, 1);          // 黄黑警示条
+        g.fillRect(6, 68, 52, 8);
+        g.fillStyle(0x111827, 1);
+        for (let i = 0; i < 5; i++) g.fillRect(8 + i * 11, 68, 6, 8);
+        g.fillStyle(0x1f2937, 1);          // 底座
+        g.fillRect(0, 76, 64, 12);
+        g.generateTexture('prop-alarm', 64, 88);
         g.destroy();
     }
 
@@ -523,6 +549,11 @@ BW.GameScene = class GameScene extends Phaser.Scene {
             placements: g.enemies || [],
             // Metal Slug 式锁屏 wave：激活时相机锁到 lockScreen.lockX，清完本组放行
             lockScreen: g.lockScreen || null,
+            // 刷兵源压力阀：mechId 引用 mechanisms 里的警报发电机，源摧毁才停刷
+            source: g.source || null,
+            sourceDead: false,
+            sourceNextAt: 0,
+            sourceSpawned: 0,
             state: 'pending',
             enemies: [],
             // 出生点离主角太近的敌人先挂起，等拉开距离再刷（防贴脸偷袭）
@@ -535,9 +566,12 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         const active = this.spawnGroups.find((g) => g.state === 'active');
         if (active) {
             this._flushPendingSpawns(active);
-            // 还有敌人在等安全刷出位置时不算清空，否则会提前解锁下一组
+            this._updateSourceSpawns(active);
+            // 还有敌人在等安全刷出位置时不算清空，否则会提前解锁下一组；
+            // 刷兵源未被摧毁时同样不算清空——压力阀必须先斩源头
             const cleared = active.pending.length === 0
-                && active.enemies.every((e) => e.isDying || !e.active);
+                && active.enemies.every((e) => e.isDying || !e.active)
+                && (!active.source || active.sourceDead);
             if (cleared) {
                 active.state = 'cleared';
                 if (active.lockScreen) BW.CameraMgr.unlockWave();
@@ -550,6 +584,54 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         if (this.player.x < next.triggerX - 40) return;
 
         this._spawnGroup(next);
+    }
+
+    // ---------- 刷兵源压力阀（借鉴点 3） ----------
+
+    /*
+     * 源活着且组激活时按间隔持续出兵：兵走既有 _spawnPlacement 管线
+     * （entry 登场演出 + 安全距离 + 入场宽限，绝不凭空出现）；
+     * maxAlive 只限源刷兵同屏数，初始波不计入；alive 满时顺延，
+     * 一有空位立刻补上，间隔只是出生节奏下限。源摧毁即停刷。
+     */
+    _updateSourceSpawns(group) {
+        const src = group.source;
+        if (!src || group.sourceDead) return;
+
+        const now = this.time.now;
+        if (now < group.sourceNextAt) return;
+
+        const aliveFromSource = group.enemies.filter(
+            (e) => e._fromSource && e.active && !e.isDying
+        ).length;
+        if (aliveFromSource >= (src.maxAlive || 1)) return;
+
+        this._spawnSourceEnemy(group, src);
+        group.sourceSpawned += 1;
+        group.sourceNextAt = now + (src.intervalMs || 2400);
+    }
+
+    // 动态构造 placement（战场位/巡逻带/登场方式全部来自关卡 source 字段）并刷出
+    _spawnSourceEnemy(group, src) {
+        const placement = {
+            type: src.enemyType,
+            x: src.spawnX,
+            y: src.spawnY,
+            patrolLeft: src.patrolLeft,
+            patrolRight: src.patrolRight,
+            tuning: src.tuning,
+            entry: src.entry || { kind: 'edgeRight' },
+            _fromSource: true
+        };
+        const index = group.placements.length + group.sourceSpawned;
+        this._spawnPlacement(group, placement, index);
+    }
+
+    // 警报发电机（mechanisms.alarmStation）碎裂回调：停刷，压力阀解除
+    _onSpawnSourceDestroyed(mechId) {
+        this.spawnGroups.forEach((g) => {
+            if (g.source && g.source.mechId === mechId) g.sourceDead = true;
+        });
     }
 
     _spawnGroup(group) {
@@ -846,6 +928,8 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         const enemy = new Cls(this, x, y, placement);
         // 登场演出用的最终落点（climb / manhole 的 tween 目标）
         enemy._entryLandY = this._resolvePlacementY(placement);
+        // 刷兵源压力阀：标记来源，用于源兵同屏数统计（maxAlive 不含初始波）
+        enemy._fromSource = !!(placement && placement._fromSource);
         return enemy;
     }
 

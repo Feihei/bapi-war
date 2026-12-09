@@ -197,6 +197,12 @@ BW.CONFIG = {
         doorHp: 3
     },
 
+    // 刷兵源压力阀（Metal Slug 式，docs/research/2026-12-09 借鉴点 3）：
+    // 警报发电机摧毁得分；耐久/刷兵间隔/同屏上限等业务数值在关卡 source 字段
+    spawnSource: {
+        score: 300
+    },
+
     // 掉落物（5.7）；maxOnField 只约束动态掉落，关卡静态补给（level.pickups）不计入
     pickup: {
         maxOnField: 1,

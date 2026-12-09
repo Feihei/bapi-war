@@ -107,6 +107,40 @@ BW.Mechanisms.add('chest', {
 });
 
 /*
+ * 警报发电机（MS3 式刷兵源压力阀，docs/research/2026-12-09 借鉴点 3）：
+ * 场景固定可破坏目标，关卡加载即常驻（玩家提前看到"源头在明处"，公平性规范）。
+ * 关联刷兵组（spawnGroups[].source.mechId）激活后按间隔持续出兵，
+ * 打爆发电机立刻停刷——把"刷不停"的绝望转化为"先斩源头"的目标。
+ * 进 crateGroup 受击体系：子弹/洁厕灵爆炸/近战通用，受击闪白，碎裂通知场景。
+ */
+BW.Mechanisms.add('alarmStation', {
+    create(scene, def) {
+        if (scene.destroyedCrates.has(def.id)) return null;
+        const station = spawnMechanism(scene, def, 'prop-alarm', 'alarmStation');
+        // 警报灯脉动：静止目标但一眼可辨“它是活的威胁”
+        scene.tweens.add({
+            targets: station,
+            alpha: { from: 1, to: 0.68 },
+            duration: 420,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut'
+        });
+        return station;
+    },
+    onHit(scene, mech, damage) {
+        damageMechanism(scene, mech, damage, () => {
+            const def = mech.mechDef;
+            scene.destroyedCrates.add(def.id);
+            scene.addScore(BW.CONFIG.spawnSource.score);
+            scene._showScorePopup(mech.x, mech.y - 60, BW.CONFIG.spawnSource.score);
+            scene._showBurst(mech.x, mech.y - 20, 100, 0xef4444);
+            scene._onSpawnSourceDestroyed(def.id);
+        });
+    }
+});
+
+/*
  * 井盖：场景固定物，关卡加载即贴地常驻（随视口推移自然出现，不闪现）。
  * 不可破坏、无物理体；敌人触发 manhole 登场时由场景掀盖演出操纵盖子。
  * 登记进 scene.spawnPropMap 供 placement.entry.prop 引用。

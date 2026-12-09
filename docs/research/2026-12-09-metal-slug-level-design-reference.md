@@ -1,7 +1,7 @@
 # Metal Slug 关卡设计研究 · bapi-war 借鉴参考
 
 > 日期：2026-12-09
-> 状态：研究记录；★1（锁屏 wave）、借鉴点 2（教学版敌人变体）、借鉴点 5（补给前置）、借鉴点 4（Breather 段）均已落地（各自小节附落地记录）；★3（刷兵源压力阀）待做，其余为候选池。
+> 状态：研究记录；★1（锁屏 wave）、借鉴点 2（教学版敌人变体）、借鉴点 5（补给前置）、借鉴点 4（Breather 段）、★3（刷兵源压力阀）均已落地（各自小节附落地记录）；下一项 Mid-Boss，其余为候选池。
 > 用途：关卡设计的长线参考。后续做锁屏 wave / 刷兵源时，按本文的「落地建议」小节实施；数值遵循「不写魔法数、集中到配置」约定。
 
 ---
@@ -84,11 +84,18 @@
   - 验证：headless CDP 实测 14/14 通过（g6/g8 锁定值、镜头收敛 ±4、不回拉、右缘钳制、清空放行、解锁恢复推进、g1~g9 无卡点、Boss 不误触发、0 异常 0 意外死亡）；锁屏画面截图目视确认全部登场演出可见（`.tmp/shot_g6_locked.png` / `shot_g8_locked.png`）。测试脚本 `.tmp/test_lockwave2.py`（注意：g8 触发点前有木箱 c5，正常玩法打碎通过，脚本需传送到箱后触发）。
   - 遗留提示：g8 锁屏视野（5024~6304）内含 6100~6200 屋顶缺口，属可见地形杀，波次中坠落后按最近站稳点复活、锁屏持续，不算公平性违规。
 
-### ★ 3. 「打掉刷兵源」压力阀（已确认优先）
+### ★ 3. 「打掉刷兵源」压力阀（✅ 已落地 2026-12-09）
 
 - **做法**：烂尾楼顶架一台刷兵机器（水泥泵车/警报发电机之类），不炸它则脚下小兵持续出，炸掉立刻安静。把「刷不停」的绝望转化为「先斩源头」的目标。
 - **公平性兼容**：刷兵源本身放在明处（登场演出可见），与「!」预警 + 650ms 入场宽限 + 安全距离推迟刷出的兜底规则不冲突——源在明处，兵有演出。
 - **数据落点**：新增一种 spawnGroup 类型（sourceId / spawnUntilAlive），源实体死亡时停止触发；数值进配置。
+- **落地记录（2026-12-09）**：
+  - 数据：mechanisms 新增 `alarmStation` 机关（alarm-1 @6020，hp 6，g8 锁屏视野内明处、5320~6100 屋顶平台上、缺口左侧）；g8 加 `source` 字段（mechId 引用机关、enemyType cameraDrone、intervalMs 2400、maxAlive 2、spawnX/Y/patrol/entry 战场位与登场方式）。
+  - 代码：`BW.Mechanisms.add('alarmStation')`——关卡加载即常驻（玩家提前看到源头，公平性规范）+ 警报灯 alpha 脉动 + 复用 crateGroup 受击体系（子弹/洁厕灵爆炸/近战通吃，受击闪白）；碎裂时 `scene._onSpawnSourceDestroyed(mechId)` 通知场景。GameScene 组驱动：`_updateSourceSpawns`（组激活且源存活时按间隔刷兵，alive 满则顺延、一有空位立刻补上）+ `_spawnSourceEnemy`（动态构造 placement 走既有 `_spawnPlacement` 管线）+ `_onSpawnSourceDestroyed`；cleared 条件增加「源未摧毁不算清空」；兵带 `_fromSource` 标记，maxAlive 只限源兵同屏数（初始波不计）。
+  - 公平性：源常驻明处 + 灯脉动可辨；源兵照走 edgeRight 登场演出 + 安全距离 + 入场宽限，绝不凭空出现；maxAlive=2 压而不溺。
+  - 数值：机关耐久在 mechanisms 条目（hp 6，普通弹 6 发/红便 3 发）；刷兵间隔/同屏上限/战场位在关卡 source 字段；摧毁分 300 进 `config.spawnSource.score`，无魔法数。
+  - 验证：headless CDP 实测 12/12（`.tmp/test_source.py`）——常驻生成、g8 锁屏激活、源首刷 cameraDrone、持续补充且同屏 ≤2、源未摧毁时不提前 cleared、打爆后 sourceDead + +300 分 + 机关消失、清残兵后 cleared 放行且停刷稳定、Boss 不误触发、0 意外死亡 0 异常；截图目视（`shot_g8_source.png` / `shot_g8_after.png`）源头明处可见、无人机入场演出可见、无凭空刷兵。
+  - 测试注意：pending 挂起的敌人会超时兕底刷出，实测需循环 kill 到 cleared（单次 kill 会漏导致串行机制卡住）；游戏内截图用 `game.renderer.snapshot`（CDP captureScreenshot 在战斗场景繁忙时偶发空响应）。
 
 ### 2. 新敌人的「教学版 → 进阶版」曲线（✅ 已落地 2026-12-09）
 
@@ -128,8 +135,8 @@
 
 ### 优先级结论
 
-- 第一批（纯配置层）：★1 锁屏 wave ✅ → 教学版敌人变体 ✅ → 补给前置 ✅ → Breather 段 ✅。第一批全部完成，下一批从 ★3 刷兵源压力阀开始。
-- 第二批（涉及新实体/新系统）：★3 刷兵源 → Mid-Boss。
+- 第一批（纯配置层）：★1 锁屏 wave ✅ → 教学版敌人变体 ✅ → 补给前置 ✅ → Breather 段 ✅。第一批全部完成。
+- 第二批（涉及新实体/新系统）：★3 刷兵源 ✅ → Mid-Boss（下一项）。
 - 第三批（二期再看）：Debuff 地形、背景预示、重生戏剧化、分支路线。
 
 ---
