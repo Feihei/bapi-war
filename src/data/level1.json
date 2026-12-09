@@ -157,7 +157,11 @@
 
         { "id": "mh1", "kind": "manhole", "x": 1290, "y": 1320 },
         { "id": "door1", "kind": "door", "x": 1990, "y": 1400, "hp": 3 },
-        { "id": "door2", "kind": "door", "x": 4150, "y": 1400, "hp": 3 }
+        { "id": "door2", "kind": "door", "x": 4150, "y": 1400, "hp": 3 },
+
+        { "id": "c6", "kind": "crate", "x": 6250, "y": 1352 },
+        { "id": "c7", "kind": "crate", "x": 6315, "y": 1352 },
+        { "id": "chest-s2c", "kind": "chest", "x": 6580, "y": 1352, "content": "cleanerRefill", "contentAmount": 2 }
     ],
     "pickups": [
         { "id": "pk-g6", "type": "red", "x": 3560, "y": 1352, "amount": 20 },
