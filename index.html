@@ -14,6 +14,8 @@
             align-items:center;
             font-family:'Segoe UI','Microsoft YaHei',sans-serif;
             overflow:hidden;
+            /* 横屏刘海/圆角安全区：让 FIT 画布缩进安全区，触屏按键不被遮住 */
+            padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);
             /* 阻止移动端浏览器手势抢走触摸（滚动/双击缩放/下拉刷新） */
             touch-action:none;
             overscroll-behavior:none;

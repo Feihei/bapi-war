@@ -45,6 +45,11 @@ BW.ToiletKing = class ToiletKing extends BW.Enemy {
 
         this.y = this.hoverY;
         this.body.updateFromGameObject();
+
+        // 正式图 16 帧待机循环；程序化占位图没有动画时保持单帧
+        if (this.scene.anims.exists('boss-toilet-idle')) {
+            this.play('boss-toilet-idle');
+        }
     }
 
     update(time, delta) {

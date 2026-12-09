@@ -122,8 +122,8 @@ BW.InputMgr = class InputMgr {
         // 左下：移动与瞄准
         mk(82, 632, 46, '◀', () => { this.touch.left = true; }, () => { this.touch.left = false; });
         mk(180, 632, 46, '▶', () => { this.touch.right = true; }, () => { this.touch.right = false; });
-        mk(82, 528, 34, '▲', () => { this.touch.up = true; }, () => { this.touch.up = false; });
-        mk(180, 528, 34, '▼', () => { this.touch.down = true; }, () => { this.touch.down = false; });
+        mk(300, 560, 32, '▲', () => { this.touch.up = true; }, () => { this.touch.up = false; });
+        mk(380, 560, 32, '▼', () => { this.touch.down = true; }, () => { this.touch.down = false; });
 
         // 右下：跳跃 / 射击 / 投掷
         mk(1188, 626, 52, '跳', () => { this.touch.jump = true; }, () => { this.touch.jump = false; });

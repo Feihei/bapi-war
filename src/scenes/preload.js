@@ -145,8 +145,14 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
             this.load.image(key, `assets/sprites/props/${file}.png`);
         });
 
-        // Boss 正式图（塔吊吊厕所；300×340，脚底基线贴近底边）
-        this.load.image('boss-toilet', 'assets/sprites/enemies/boss-toilet-idle.png');
+        // 精英光环（金色圆环，跟在精英敌人身后）
+        this.load.image('elite-aura', 'assets/sprites/fx/elite-aura.png');
+
+        // Boss 正式图（塔吊吊厕所；300×340，16 帧待机循环，脚底基线贴近底边）
+        this.load.spritesheet('boss-toilet', 'assets/sprites/enemies/boss-toilet-idle-16-sheet.png', {
+            frameWidth: 300,
+            frameHeight: 340
+        });
 
         // 关卡与数值配置
         this.load.json('level1', 'src/data/level1.json');
@@ -240,6 +246,16 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
                 repeat: -1
             });
         });
+
+        // Boss 待机：16 帧呼吸/摆动循环；缺图时退回程序化单帧，不注册动画
+        if (this.textures.exists('boss-toilet') && this.textures.get('boss-toilet').frameTotal > 2) {
+            this.anims.create({
+                key: 'boss-toilet-idle',
+                frames: this.anims.generateFrameNumbers('boss-toilet', { start: 0, end: 15 }),
+                frameRate: 6,
+                repeat: -1
+            });
+        }
 
         this.scene.start('TitleScene');
     }

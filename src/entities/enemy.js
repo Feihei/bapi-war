@@ -62,6 +62,15 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.setDepth(18);
         this.setFlipX(true);
 
+        // 精英光环：独立贴图挂在身后；随本体位置/透明度同步，死亡时一起淡出
+        this.aura = null;
+        if (this.elite && scene.textures.exists('elite-aura')) {
+            this.aura = scene.add.image(x, y, 'elite-aura')
+                .setOrigin(0.5, 0.5)
+                .setDepth(17)
+                .setAlpha(0.45);
+        }
+
         const frameWidth = this.frame.width;
         const frameHeight = this.frame.height;
         this.body.setSize(def.bodyWidth, def.bodyHeight);
@@ -82,6 +91,7 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
     }
 
     update(time, delta) {
+        this._syncAura();
         if (this.isDying) return;
 
         // 入场（防偷袭）：演出/宽限期间不索敌、接触不伤人；
@@ -154,6 +164,25 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
             default:
                 break;
         }
+    }
+
+    // 精英光环跟随：圆环套在身体中段，死亡淡出时跟着一起透明
+    _syncAura() {
+        if (!this.aura) return;
+        const h = this.displayHeight || 0;
+        const size = Math.max(this.displayWidth || 0, h);
+        this.aura.setPosition(this.x, this.y - h * 0.48);
+        this.aura.setScale(Math.max(0.6, size / 256 * 1.12));
+        this.aura.setAlpha(this.alpha * 0.45);
+        this.aura.setVisible(this.visible && this.active);
+    }
+
+    preDestroy() {
+        if (this.aura) {
+            this.aura.destroy();
+            this.aura = null;
+        }
+        super.preDestroy();
     }
 
     _updateStatus(time) {
