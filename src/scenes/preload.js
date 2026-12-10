@@ -151,6 +151,12 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
             frameHeight: 256
         });
 
+        // 胖子空降登场：4 帧钻出表（纯便便堆 → 露头 → 半身 → 站定，256×256 脚底基线 y=250）
+        this.load.spritesheet('player-emerge', 'assets/sprites/player/player-emerge-4-sheet.png', {
+            frameWidth: 256,
+            frameHeight: 256
+        });
+
         // 精英光环（金色圆环，跟在精英敌人身后）
         this.load.image('elite-aura', 'assets/sprites/fx/elite-aura.png');
 
@@ -259,6 +265,16 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
                 key: 'worker-death',
                 frames: this.anims.generateFrameNumbers('worker-death', { start: 0, end: 2 }),
                 frameRate: BW.CONFIG.animation.deathFps,
+                repeat: 0
+            });
+        }
+
+        // 胖子钻出：4 帧一次性演出，播完停在站定帧
+        if (this.textures.exists('player-emerge')) {
+            this.anims.create({
+                key: 'player-emerge',
+                frames: this.anims.generateFrameNumbers('player-emerge', { start: 0, end: 3 }),
+                frameRate: BW.CONFIG.player.entrance.emergeFps,
                 repeat: 0
             });
         }

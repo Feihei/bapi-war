@@ -129,6 +129,14 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this._syncBgm();
 
         this.cameras.main.fadeIn(260, 0, 0, 0);
+
+        // 开场登场演出：便便空降 → 砸地 → 钻出；站定后交还操作并给登场无敌
+        const spawnX = this.player.x;
+        const spawnY = this.player.y;
+        BW.Entrance.play(this, spawnX, spawnY, () => {
+            this.player.respawn(spawnX, spawnY, this.time.now);
+        });
+
         this.events.once('shutdown', () => {
             BW.CameraMgr.unlock();
             BW.Backdrop.teardown();
@@ -1733,14 +1741,19 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
         this.pendingRespawn = true;
         this.time.delayedCall(BW.CONFIG.player.deathAnimMs, () => {
-            this.pendingRespawn = false;
             if (this.isEnding) return;
 
             // Metal Slug 式：在最近站稳处原地复活，不重置敌人
-            this.enemyFreezeUntil = this.time.now + BW.CONFIG.player.respawnEnemyFreezeMs;
             const point = this._resolveRespawnPoint();
-            this.player.respawn(point.x, point.y, this.time.now);
-            this._refreshCheckpointChests();
+            // 便便空降登场演出（与开场同一套）；演出全程敌人停火，站定后才真正复活
+            BW.Entrance.play(this, point.x, point.y, () => {
+                if (this.isEnding) return;
+                this.pendingRespawn = false;
+                // 演出结束再叠加复生宽限，从交还操作那一刻起算
+                this.enemyFreezeUntil = this.time.now + BW.CONFIG.player.respawnEnemyFreezeMs;
+                this.player.respawn(point.x, point.y, this.time.now);
+                this._refreshCheckpointChests();
+            });
         });
     }
 

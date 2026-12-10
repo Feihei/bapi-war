@@ -40,7 +40,21 @@ BW.CONFIG = {
         dropThroughMs: 250,
         // 受击→倒地→复生的演出时长（覆盖一碰即死的反馈窗口）
         hitAnimMs: 170,
-        deathAnimMs: 320
+        deathAnimMs: 320,
+        // 便便空降登场：开场与每次原地复活都播。坠落 → 砸地震动 → 钻出站定。
+        entrance: {
+            dropHeightPx: 620,      // 便便从落点上方多高开始下落（超出屏幕上沿即可）
+            dropMs: 420,            // 便便坠落时长
+            dropEase: 'Quad.easeIn',// 坠落加速
+            shakeMs: 260,           // 砸地镜头震动时长
+            shakeIntensity: 0.013,  // 震动强度
+            burstRadius: 64,        // 砸地尘土半径
+            emergeFps: 8,           // 钻出动画帧率（4 帧表）
+            emergeFrames: 4,
+            holdMs: 240,            // 站定后停顿（看清演出）再交还操作
+            // 停火覆盖整段坠落+震动+钻出，坠落即冻结敌人，演出结束再叠加复生宽限
+            freezePadMs: 120
+        }
     },
 
     // 子弹表现（5.1：发射帧 0 → 飞行帧 1 → 炸开帧 2~4）
