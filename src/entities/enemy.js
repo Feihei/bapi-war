@@ -587,7 +587,6 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.state = 'death';
         // 入场 tween（爬升 / 井盖升出）随死亡终止；注意先杀再建，不能误杀下面的尸体淡出 tween
         this.scene.tweens.killTweensOf(this);
-        this.setTintFill(0xffffff);
         this.setAlpha(1);
         if (this.anims) this.anims.stop();
 
@@ -598,6 +597,35 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
 
         this.scene.onEnemyKilled(this, opts || {});
 
+        /*
+         * 工人六变体共用一套骨架，死亡播「站立 → 失衡 → 躺平」倒地表（见 preload.js / config.js），
+         * 比通用白闪上浮更贴合 Metal Slug 式倒地反馈。躺平后停留片刻再淡出，让演出看得清。
+         * 倒地表是独立贴图，_syncAnim 不再插手（isDying 时 update 已停），切过去即可。
+         * 其它敌人（机械 / 飞行 / 壮汉）沿用原来的白闪 + 上浮旋转淡出。
+         */
+        const key = this.def.textureKey;
+        if (key && key.indexOf('enemy-worker-') === 0 && this.scene.anims.exists('worker-death')) {
+            this.setTintFill(0xffffff);
+            this.anims.play('worker-death', true);
+            this.scene.time.delayedCall(BW.CONFIG.enemy.workerDeathFlashMs, () => {
+                if (!this.active) return;
+                this.clearTint();
+            });
+            const animMs = (1000 / BW.CONFIG.animation.deathFps) * 3;
+            this.scene.time.delayedCall(animMs + BW.CONFIG.enemy.workerDeathHoldMs, () => {
+                if (!this.active) return;
+                this.scene.tweens.add({
+                    targets: this,
+                    alpha: 0,
+                    duration: BW.CONFIG.enemy.workerDeathFadeMs,
+                    ease: 'Quad.easeIn',
+                    onComplete: () => this.destroy()
+                });
+            });
+            return;
+        }
+
+        this.setTintFill(0xffffff);
         this.scene.tweens.add({
             targets: this,
             alpha: 0,

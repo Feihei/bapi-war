@@ -145,6 +145,12 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
             this.load.image(key, `assets/sprites/props/${file}.png`);
         });
 
+        // 工人共用倒地演出（3 帧：站立 → 失衡 → 躺平，256×256 脚底基线 y=250）
+        this.load.spritesheet('worker-death', 'assets/sprites/enemies/worker-death-3-sheet.png', {
+            frameWidth: 256,
+            frameHeight: 256
+        });
+
         // 精英光环（金色圆环，跟在精英敌人身后）
         this.load.image('elite-aura', 'assets/sprites/fx/elite-aura.png');
 
@@ -246,6 +252,16 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
                 repeat: -1
             });
         });
+
+        // 工人倒地：3 帧一次性演出，播完停在躺平帧（死亡流程据此安排停留与淡出）
+        if (this.textures.exists('worker-death')) {
+            this.anims.create({
+                key: 'worker-death',
+                frames: this.anims.generateFrameNumbers('worker-death', { start: 0, end: 2 }),
+                frameRate: BW.CONFIG.animation.deathFps,
+                repeat: 0
+            });
+        }
 
         // Boss 待机：16 帧呼吸/摆动循环；缺图时退回程序化单帧，不注册动画
         if (this.textures.exists('boss-toilet') && this.textures.get('boss-toilet').frameTotal > 2) {

@@ -100,6 +100,10 @@ BW.CONFIG = {
         knockbackY: -120,
         wallStunBounce: 80,
         deathDurationMs: 380,
+        // 工人倒地演出：3 帧倒地表播完后的躺平停留，再淡出销毁（机械敌人仍用上面的通用淡出）
+        workerDeathFlashMs: 70,
+        workerDeathHoldMs: 260,
+        workerDeathFadeMs: 320,
         scorePopupDurationMs: 650,
         respawnDelayMs: 80,
         eliteHpMultiplier: 2,
