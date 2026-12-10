@@ -37,6 +37,12 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.maxHp = this.hp;
         this.isDying = false;
 
+        // Mid-boss 撤退（Allen O'Neil 式，docs/research/2026-12-09 借鉴点 6）：
+        // placement.retreat = { atHpPct, spawnTaunt, taunt, skipGapPx, skipHeightPx, despawnX }
+        // 残血或玩家绕后/登高脱离时败退离场，宁可跑也不许被打死，给 Boss 战留悬念
+        this.retreatCfg = (placement && placement.retreat) || null;
+        this.retreatState = false;
+
         this.state = 'idle';
         this.stateTime = 0;
         this.stateDuration = 0;
@@ -134,6 +140,23 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         if (this.scene.enemyFreezeUntil > time) {
             this._updateStatus(time);
             this.body.setVelocityX(0);
+            return;
+        }
+
+        // Mid-boss 弃战判定：玩家绕后太远或登高（上电梯）脱离，放弃追击改为撤退
+        if (this.retreatCfg && !this.retreatState) {
+            const p = this.scene.player;
+            if (p && p.active) {
+                const dx = p.x - this.x;
+                const dy = p.y - this.y;
+                if (dx > this.retreatCfg.skipGapPx || dy < -this.retreatCfg.skipHeightPx) {
+                    this._startRetreat();
+                }
+            }
+        }
+        // 撤退中：只顾狂奔，不再索敌/攻击，免疫伤害（takeDamage/_onPlayerTouchEnemy 放行）
+        if (this.retreatState) {
+            this._updateRetreat();
             return;
         }
 
@@ -271,6 +294,31 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
      * 入场结束：统一收口。恢复重力、恢复 AI；
      * 背后偷袭（edgeLeft）冲到主角身后的，巡逻范围对齐到到达点保持原宽度。
      */
+    // ---------- Mid-boss 撤退（Allen O'Neil 式败退，借鉴点 6） ----------
+
+    _startRetreat() {
+        if (this.retreatState) return;
+        this.retreatState = true;
+        this.state = 'retreat';
+        this.stateTime = 0;
+        this.body.setVelocityX(0);
+        if (this.retreatCfg.taunt) {
+            this.scene._showTaunt(this.x, this.y - 210, this.retreatCfg.taunt);
+        }
+    }
+
+    // 朝逃跑方向狂奔：越过 despawnX 带尘土消失，不计分不掉落（组随 !active 放行）
+    _updateRetreat() {
+        const dir = this.retreatCfg.dir || 1;
+        this._face(dir);
+        this._move(dir * this.def.chargeSpeed);
+        if (this.x >= this.retreatCfg.despawnX) {
+            this.scene._showBurst(this.x, this.y - 60, 42, 0xbfc7d1);
+            this.isDying = true;
+            this.destroy();
+        }
+    }
+
     _finishEntry() {
         if (!this.enteringUntil && !this.entryMode) return;
         this.enteringUntil = 0;
@@ -278,6 +326,12 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.entryStartAt = 0;
         this.body.setVelocityX(0);
         if (!this.def.flying && this.body) this.body.setAllowGravity(true);
+
+        // Mid-boss 登场叫嚣（Allen O'Neil 式）
+        if (this.retreatCfg && this.retreatCfg.spawnTaunt && !this.spawnTauntShown) {
+            this.spawnTauntShown = true;
+            this.scene._showTaunt(this.x, this.y - 190, this.retreatCfg.spawnTaunt);
+        }
 
         if (this.entryRebasePatrol) {
             const half = (this.patrolRight - this.patrolLeft) / 2;
@@ -476,9 +530,16 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
 
     takeDamage(damage, fromX, opts) {
         if (this.isDying || !this.active) return false;
+        if (this.retreatState) return false;
         opts = opts || {};
 
         this.hp -= damage;
+        // 残血撤退优先于死亡：Mid-boss 永远不败死于原地（给 Boss 战留悬念）
+        if (this.retreatCfg && !this.retreatState && this.hp <= this.maxHp * this.retreatCfg.atHpPct) {
+            this.hp = Math.max(1, this.hp);
+            this._startRetreat();
+            return false;
+        }
         if (this.hp <= 0) {
             this._die(opts);
             return true;

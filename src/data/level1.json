@@ -130,6 +130,13 @@
             ]
         },
         {
+            "id": "g9b",
+            "triggerX": 6480,
+            "enemies": [
+                { "type": "demolitionBrute", "tuning": "midboss", "elite": true, "x": 6650, "patrolLeft": 6560, "patrolRight": 6790, "entry": { "prop": "mh2" }, "retreat": { "atHpPct": 0.3, "spawnTaunt": "图纸是老大的！先问问我的大锤！", "taunt": "算你狠！我去告诉老大，你在楼顶等着受死吧！", "skipGapPx": 280, "skipHeightPx": 300, "despawnX": 7020 } }
+            ]
+        },
+        {
             "id": "g10",
             "triggerX": 6820,
             "enemies": [
@@ -159,6 +166,8 @@
         { "id": "mh1", "kind": "manhole", "x": 1290, "y": 1320 },
         { "id": "door1", "kind": "door", "x": 1990, "y": 1400, "hp": 3 },
         { "id": "door2", "kind": "door", "x": 4150, "y": 1400, "hp": 3 },
+
+        { "id": "mh2", "kind": "manhole", "x": 6650, "y": 1320 },
 
         { "id": "alarm-1", "kind": "alarmStation", "x": 6020, "y": 1334, "hp": 6 },
 

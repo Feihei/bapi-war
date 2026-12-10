@@ -1404,10 +1404,33 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         );
     }
 
+    // Mid-boss 台词气泡（登场叫嚣/败退叫器）：世界坐标悬浮文字，短暂停留后上浮淡出
+    _showTaunt(x, y, text) {
+        const t = this.add.text(x, y, text, {
+            fontFamily: 'Microsoft YaHei, sans-serif',
+            fontSize: '22px',
+            color: '#fde68a',
+            stroke: '#1f2937',
+            strokeThickness: 5,
+            align: 'center',
+            wordWrap: { width: 360 }
+        }).setOrigin(0.5).setDepth(60);
+        this.tweens.add({
+            targets: t,
+            y: y - 40,
+            alpha: 0,
+            delay: 1400,
+            duration: 800,
+            onComplete: () => t.destroy()
+        });
+    }
+
     _onPlayerTouchEnemy(player, enemy) {
         if (!enemy.active || enemy.isDying) return;
         // 入场宽限内接触不结算伤害，避免"凭空出现"贴脸即死（试玩反馈）
         if (enemy.isEntering(this.time.now)) return;
+        // Mid-boss 撤退中：已脱离战斗，碰到不结算（追打逃跑者无意义）
+        if (enemy.retreatState) return;
         this._onPlayerHit();
     }
 

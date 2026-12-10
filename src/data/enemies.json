@@ -18,7 +18,19 @@
         "variant": { "badge": "0x0f172a", "badgeY": 45, "prop": "sledge", "outfit": "0x1f2937" },
         "score": 100,
         "contactDamage": true,
-        "dropTable": null
+        "dropTable": null,
+        "tuning": {
+            "midboss": {
+                "hp": 5,
+                "speed": 105,
+                "chargeSpeed": 250,
+                "detectRange": 500,
+                "alertMs": 220,
+                "attackCooldownMs": 900,
+                "hurtMs": 180,
+                "displayScale": 0.72
+            }
+        }
     },
     "deliveryRider": {
         "name": "外卖骑手",
