@@ -235,13 +235,35 @@ BW.Mechanisms.add('elevator', {
                 // 主动起跳（velocity.y 明显向上）时不算乘客，否则会被钉在台面上跳不起来
                 const jumping = !!body && body.velocity.y < -60;
                 const onTop = inRange && !jumping;
+                const lift = BW.CONFIG.elevator.riderLiftPx;
 
                 if (onTop) {
                     actor.lifting = true;
                     body.setAllowGravity(false);
                     body.setVelocityY(0);
-                    player.y = top - (body.bottom - player.y);
-                    body.updateFromGameObject();
+                    // 锚定只能写精灵坐标（body 由物理管线自己跟）：Phaser 每帧 preUpdate
+                    // 会从精灵重算 body.position，直接改 body.position 下一帧就被覆盖（白钉，
+                    // 空中抓取时判定差留在窗口边缘，平台每升一帧就断开 → 锯齿抖动升不走）；
+                    // 而同时手写 body + 精灵会被 postUpdate 的增量回推把精灵再推一次跳变量，
+                    // 照样钉住与断开逐帧交替（跳井落平台卡悬空成因）。只写精灵：下一帧
+                    // position 重算即贴合台面，postUpdate 增量为 0，抓取即稳定钉住。
+                    // 锚定高度抬高 riderLiftPx：锚定若与台面齐平，骑到顶后与相邻同高平台
+                    // （plaza / 井底地面）会有零点几 px 的垂直重叠，SeparateX 只要水平
+                    // 有重叠就先推并短路 SeparateY，乘客被水平挡在台阶接缝处走不出去
+                    player.setX(body.position.x + body.halfWidth);
+                    player.setY(top - lift);
+
+                    // 升降中把乘客水平钳在台面内：骑乘中按住方向键会滑出台面缘，
+                    // 被甩进井道坠死（电梯攀爬段死亡循环成因）；停稳后放开，
+                    // 保留到顶走上 plaza / 到底走回地面的正常离场路径
+                    const moving = Math.abs((onTop ? topY : bottomY) - platform.y) >= 0.5;
+                    if (moving) {
+                        const clampHalf = width / 2 - body.halfWidth - BW.CONFIG.elevator.riderEdgeMarginPx;
+                        const cx = Phaser.Math.Clamp(player.x, platform.x - clampHalf, platform.x + clampHalf);
+                        if (cx !== player.x) {
+                            player.setX(cx);
+                        }
+                    }
                 } else if (actor.lifting) {
                     actor.lifting = false;
                     body.setAllowGravity(true);
@@ -257,8 +279,8 @@ BW.Mechanisms.add('elevator', {
                 topStrip.y += step;
 
                 if (onTop) {
-                    player.y = platform.y - height / 2 - (body.bottom - player.y);
-                    body.updateFromGameObject();
+                    // 平台移动后把乘客重新钉到新台面（只写精灵，理由同上）
+                    player.setY(platform.y - height / 2 - lift);
                 }
             },
             reset() {

@@ -180,6 +180,9 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         const p = this.player;
         if (p.isDead || p.isHurt) return;
         if (!(p.body.blocked.down || p.body.touching.down)) return;
+        // 电梯载人期间（重力被机关关闭）不记录：平台是会移动的落脚点，
+        // 死后电梯坠回井底，残留半空记录会让复活扫描扑空、兜底跳到远处检查点
+        if (!p.body.allowGravity) return;
         this.safeRespawn.x = p.x;
         this.safeRespawn.y = p.y;
     }
@@ -188,10 +191,18 @@ BW.GameScene = class GameScene extends Phaser.Scene {
     _resolveRespawnPoint() {
         const feet = this.safeRespawn.y;
         let x = this.safeRespawn.x;
+        const probe = BW.CONFIG.player.respawnEdgeProbePx;
         for (let i = 0; i < 24; i++) {
             const hits = this.physics.overlapRect(x - 6, feet + 2, 12, 36, false, true);
             if (hits && hits.some((b) => Math.abs(b.top - feet) <= 12)) {
-                return { x, y: feet };
+                // 井口贴边保护：复活点右侧 probe 内没有同高可站立面时，说明贴着
+                // 井口/深坑边缘，复活后向爬塔方向走一步就会坠井（电梯攀爬段
+                // 死亡循环成因），向左回退找有余量的点；右侧是井底电梯台面
+                // （同高）时不回退——平台会接住乘客并载客
+                const ahead = this.physics.overlapRect(x + probe - 6, feet + 2, 12, 36, false, true);
+                if (ahead && ahead.some((b) => Math.abs(b.top - feet) <= 12)) {
+                    return { x, y: feet };
+                }
             }
             x -= 12;
         }
@@ -1324,7 +1335,13 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this.physics.add.collider(this.enemyGroup, this.crateGroup, null, crateSolid, this);
 
         // 施工电梯：站上去由 Mechanisms.elevator 的 tick 按几何判定载人并升降
-        this.physics.add.collider(this.player, this.movingGroup);
+        // 载人期间（lifting）跳过玩家与平台的物理分离：平台逐帧上行时，台面左缘
+        // 接缝会持续把贴边站立的玩家往回推（骑乘中被卡在台面左缘、无法走上台面
+        // 躲吊钩），载人贴合完全由 tick 锚定负责；未载人时分离照常（承接跳落/站立）
+        this.physics.add.collider(this.player, this.movingGroup, null, (player, platform) => {
+            const actor = platform.elevatorActor;
+            return !(actor && actor.lifting);
+        }, this);
         this.physics.add.collider(this.enemyGroup, this.movingGroup);
 
         // 危险物：碰到即死；子弹可以打断吊钩（3s 后恢复摆荡）
@@ -1787,6 +1804,9 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
             // Metal Slug 式：在最近站稳处原地复活，不重置敌人
             const point = this._resolveRespawnPoint();
+            // 镜头先对齐复活点再播登场演出：攀爬段镜头只向上推进，死亡时镜头停在高处，
+            // 不回拉的话复活点在画面下方，整段便便空降 + 复活全部看不见（死亡循环成因之一）
+            BW.CameraMgr.snapTo(this.player, point.x, point.y);
             // 便便空降登场演出（与开场同一套）；演出全程敌人停火，站定后才真正复活。
             // keepBodyUntilLand：躺平的尸体保持可见到便便砸地再隐藏，与倒地表衔接成完整演出
             BW.Entrance.play(this, point.x, point.y, () => {

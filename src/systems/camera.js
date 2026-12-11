@@ -7,6 +7,9 @@
  *               fromX 必须 ≤ 关内电梯乘客区间左缘（elev.x - 宽/2 - 玩家半宽）：
  *               主角贴着电梯侧壁就被算作乘客抬起，fromX 太靠右会让相机停在
  *               horizontal 模式锁死 scrollY，主角被抬出画面顶部（试玩 bug）
+ *               纵向默认只向上推进；主角脚底掉出画面下缘时按
+ *               camera.climbViewBottomPadPx 向下回拉保可见（井口跳回井底 /
+ *               失手下坠不再整段演出在画面外）
  *   boss        x 与 y 都锁死，切入时 0.4s 补间过渡（顶层 Boss 场）
  *   lockWave    锁屏 wave：横向段内锁到指定 scrollX，清完刷兵组后放行
  *               （数据来源 level.spawnGroups[].lockScreen，Metal Slug 式 scroll-and-stop）
@@ -14,7 +17,8 @@
  *               清完自动解锁转场（见 GameScene._checkSectionBoundary）
  *
  * 设计要点：
- * - 横向段「只向右推进不回头」，攀爬段「只向上推进不回头」由各自的钳制实现。
+ * - 横向段「只向右推进不回头」，攀爬段「只向上推进不回头」由各自的钳制实现；
+ *   攀爬段例外：主角掉出画面下缘时回拉保可见（见 _followY 下缘保底）。
  * - 模式切换只在跨越区间时发生一次；重生走 snapTo，不播补间。
  */
 BW.CameraMgr = {
@@ -136,6 +140,10 @@ BW.CameraMgr = {
 
     // 攀爬段：x 定住，y 以玩家为锚点向上跟（锚点 0.75 让玩家偏下、看得见上方）
     _followY(player, delta, cam) {
+        // 死亡/受击→复活序列期间镜头保持静止：此时本体仍停在死亡位置（比
+        // 复活点高），只向上推进会把镜头拉回死亡高度，抵消复活时的 snapTo 对齐，
+        // 让便便空降登场演出和复活可见性再次漂出画面（电梯攀爬段死亡循环成因之一）
+        if (player.isDead || player.isHurt) return;
         const cfg = BW.CONFIG.camera;
         const climb = (this.zones && this.zones.climb) || {};
         const anchor = climb.anchorY != null ? climb.anchorY : 0.75;
@@ -146,9 +154,21 @@ BW.CameraMgr = {
             0,
             maxScrollY
         );
-        const t = 1 - Math.pow(1 - cfg.lerp, delta / 16.6667);
         // 只向上推进：与横向段一致，避免上下抖动
-        cam.scrollY = Phaser.Math.Linear(cam.scrollY, Math.min(target, cam.scrollY), t);
+        let targetY = Math.min(target, cam.scrollY);
+
+        // 下缘保底：主角脚底掉出画面下缘（井口跳回井底取电梯 / 失手下坠 /
+        // 复活点在镜头下方）时向下回拉，保证角色始终可见；角色在画面内时
+        // 该值更小不生效，不影响只向上推进的骑乘镜头
+        const minVisibleY = Phaser.Math.Clamp(
+            player.y + cfg.climbViewBottomPadPx - cam.height,
+            0,
+            maxScrollY
+        );
+        if (minVisibleY > targetY) targetY = minVisibleY;
+
+        const t = 1 - Math.pow(1 - cfg.lerp, delta / 16.6667);
+        cam.scrollY = Phaser.Math.Linear(cam.scrollY, targetY, t);
 
         if (this.frozenX == null) this.frozenX = cam.scrollX;
         cam.scrollX = Phaser.Math.Clamp(this.frozenX, 0, Math.max(0, this.worldWidth - cam.width));
@@ -202,14 +222,18 @@ BW.CameraMgr = {
         this.frozenX = null;
     },
 
-    // 重生时把镜头对齐到角色附近，不播补间
-    snapTo(player) {
+    // 重生时把镜头对齐到角色附近，不播补间。
+    // 可传复活点 (x, y)：死亡时本体仍停在倒地位置，对齐必须按复活点算，
+    // 否则攀爬段死亡后镜头停在高处，复活点在画面下方整段演出看不见
+    snapTo(player, x, y) {
+        const px = x != null ? x : player.x;
+        const py = y != null ? y : player.y;
         const cam = this.scene.cameras.main;
         const maxScroll = Math.max(0, this.worldWidth - cam.width);
-        this.mode = this._modeFor(player.x);
+        this.mode = this._modeFor(px);
         this.trans = null;
 
-        cam.scrollX = Phaser.Math.Clamp(player.x - cam.width * 0.35, 0, maxScroll);
+        cam.scrollX = Phaser.Math.Clamp(px - cam.width * 0.35, 0, maxScroll);
         if (this.mode === 'boss') {
             const boss = (this.zones && this.zones.boss) || {};
             this.frozenX = boss.lockX != null ? boss.lockX : cam.scrollX;
@@ -220,7 +244,7 @@ BW.CameraMgr = {
             const anchor = climb.anchorY != null ? climb.anchorY : 0.75;
             this.frozenX = cam.scrollX;
             cam.scrollY = Phaser.Math.Clamp(
-                player.y - cam.height * anchor,
+                py - cam.height * anchor,
                 0,
                 this._maxScrollY(cam)
             );
