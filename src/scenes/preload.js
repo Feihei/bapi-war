@@ -145,8 +145,14 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
             this.load.image(key, `assets/sprites/props/${file}.png`);
         });
 
-        // 工人共用倒地演出（3 帧：站立 → 失衡 → 躺平，256×256 脚底基线 y=250）
-        this.load.spritesheet('worker-death', 'assets/sprites/enemies/worker-death-3-sheet.png', {
+        // 工人共用死亡演出上篇（5 帧：站立 → 捂腹 → 蜷缩 → 卷成便便漩涡 → 便便堆，256×256 脚底基线 y=250；首帧与 idle 表同高 218px，换表不跳变）
+        this.load.spritesheet('worker-death', 'assets/sprites/enemies/worker-death-5-sheet.png', {
+            frameWidth: 256,
+            frameHeight: 256
+        });
+
+        // 工人共用死亡演出下篇（5 帧：便便堆 → 摊塌 → 化开 → 摊平 → 渐隐，与上篇便便帧同尺寸同落点，衔接无缝）
+        this.load.spritesheet('worker-poop-dissolve', 'assets/sprites/enemies/worker-poop-dissolve-5-sheet.png', {
             frameWidth: 256,
             frameHeight: 256
         });
@@ -259,11 +265,21 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
             });
         });
 
-        // 工人倒地：3 帧一次性演出，播完停在躺平帧（死亡流程据此安排停留与淡出）
+        // 工人死亡上篇：5 帧一次性演出，播完停在便便帧（死亡流程据此衔接下篇溶解）
         if (this.textures.exists('worker-death')) {
             this.anims.create({
                 key: 'worker-death',
-                frames: this.anims.generateFrameNumbers('worker-death', { start: 0, end: 2 }),
+                frames: this.anims.generateFrameNumbers('worker-death', { start: 0, end: 4 }),
+                frameRate: BW.CONFIG.animation.deathFps,
+                repeat: 0
+            });
+        }
+
+        // 工人死亡下篇：5 帧便便溶解一次性演出，播完停在渐隐帧；缺表时死亡流程自动退回为停留后直接淡出
+        if (this.textures.exists('worker-poop-dissolve')) {
+            this.anims.create({
+                key: 'worker-poop-dissolve',
+                frames: this.anims.generateFrameNumbers('worker-poop-dissolve', { start: 0, end: 4 }),
                 frameRate: BW.CONFIG.animation.deathFps,
                 repeat: 0
             });

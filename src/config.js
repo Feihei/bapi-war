@@ -114,7 +114,7 @@ BW.CONFIG = {
         knockbackY: -120,
         wallStunBounce: 80,
         deathDurationMs: 380,
-        // 工人倒地演出：3 帧倒地表播完后的躺平停留，再淡出销毁（机械敌人仍用上面的通用淡出）
+        // 工人死亡演出：白闪 → 5 帧裹便便表 → 便便停留 → 5 帧溶解表 → 淡出销毁；帧率统一用 animation.deathFps（机械敌人仍用上面的通用淡出）
         workerDeathFlashMs: 70,
         workerDeathHoldMs: 260,
         workerDeathFadeMs: 320,

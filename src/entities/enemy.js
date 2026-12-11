@@ -169,8 +169,17 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
                 break;
 
             case 'alert':
-                this.body.setVelocityX(0);
                 this._faceTarget();
+                // 段尾清场锁屏：残敌朝玩家追进画面（平时 alert 是原地警戒硬直）；
+                // 撞到障碍先跳，跳不了再停下等下一个循环
+                if (this.scene.boundaryHold) {
+                    this._move(this.facing * this.def.speed);
+                    if ((this.body.blocked.left || this.body.blocked.right) && !this._tryHop()) {
+                        this.body.setVelocityX(0);
+                    }
+                } else {
+                    this.body.setVelocityX(0);
+                }
                 if (this.stateTime >= this.stateDuration) {
                     this._startAttack();
                 }
@@ -485,8 +494,15 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         const player = this.scene.player;
         if (!player || player.isDead) return false;
 
-        const dx = player.x - this.x;
         const dy = player.y - this.y;
+        // 段尾清场锁屏：残敌被甩在画面外左侧时玩家够不到（镜头不回头、
+        // 玩家被左缘錧住），放开横向索敌让残敌自己追进画面，
+        // 保证「敌兵没清完不放行」能完成闭环——敌人是看得见地追上来
+        if (this.scene.boundaryHold) {
+            return Math.abs(dy) <= (this.def.detectRangeY || BW.CONFIG.enemy.detectRangeY);
+        }
+
+        const dx = player.x - this.x;
         // 纵向感知默认 160，高平台敌人（如建筑设计师）可通过 detectRangeY 加大
         return Math.abs(dx) <= this.def.detectRange &&
             Math.abs(dy) <= (this.def.detectRangeY || BW.CONFIG.enemy.detectRangeY);
@@ -598,9 +614,11 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.scene.onEnemyKilled(this, opts || {});
 
         /*
-         * 工人六变体共用一套骨架，死亡播「站立 → 失衡 → 躺平」倒地表（见 preload.js / config.js），
-         * 比通用白闪上浮更贴合 Metal Slug 式倒地反馈。躺平后停留片刻再淡出，让演出看得清。
-         * 倒地表是独立贴图，_syncAnim 不再插手（isDying 时 update 已停），切过去即可。
+         * 工人六变体共用一套骨架，死亡播两段式演出（见 preload.js / config.js）：
+         * 「站立 → 捂腹 → 蜷缩 → 被裹成便便」上篇播完停在便便帧，停留片刻接
+         * 「便便摊塌溶解」下篇，播完淡出销毁；与胖子从便便钻出的登场互为呼应。
+         * 总时长由各动画实际帧数推导（统一用 animation.deathFps），换表不用改这里。
+         * 倒地表是独立贴图，_syncAnim 不再插手（isDying 时 update 已停），Phaser 换帧会自动切贴图。
          * 其它敌人（机械 / 飞行 / 壮汉）沿用原来的白闪 + 上浮旋转淡出。
          */
         const key = this.def.textureKey;
@@ -611,8 +629,20 @@ BW.Enemy = class Enemy extends Phaser.Physics.Arcade.Sprite {
                 if (!this.active) return;
                 this.clearTint();
             });
-            const animMs = (1000 / BW.CONFIG.animation.deathFps) * 3;
-            this.scene.time.delayedCall(animMs + BW.CONFIG.enemy.workerDeathHoldMs, () => {
+            const animFps = BW.CONFIG.animation.deathFps;
+            const animMs = (anim) => (anim ? anim.frames.length * (1000 / animFps) : 0);
+            const wrapMs = animMs(this.scene.anims.get('worker-death'));
+            const dissolveAnim = this.scene.anims.exists('worker-poop-dissolve')
+                ? this.scene.anims.get('worker-poop-dissolve') : null;
+            const dissolveMs = animMs(dissolveAnim);
+            const poopAt = wrapMs + BW.CONFIG.enemy.workerDeathHoldMs;
+            if (dissolveAnim) {
+                this.scene.time.delayedCall(poopAt, () => {
+                    if (!this.active) return;
+                    this.anims.play('worker-poop-dissolve', true);
+                });
+            }
+            this.scene.time.delayedCall(poopAt + dissolveMs, () => {
                 if (!this.active) return;
                 this.scene.tweens.add({
                     targets: this,
