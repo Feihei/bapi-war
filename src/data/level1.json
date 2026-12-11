@@ -7,7 +7,7 @@
     "spawnX": 0,
     "camera": {
         "horizontalY": 880,
-        "climb": { "fromX": 6800, "toX": 7200, "anchorY": 0.75 },
+        "climb": { "fromX": 6740, "toX": 7200, "anchorY": 0.75 },
         "boss": { "fromX": 7200, "lockX": 7200, "y": 140, "tweenMs": 400 }
     },
     "checkpoints": [

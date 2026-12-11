@@ -19,6 +19,8 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         this.transition = null;
         // 敌人停火截止时间（原地复活宽限）
         this.enemyFreezeUntil = 0;
+        // 段尾清场锁屏进行中：期间残敌放开索敌距离追进画面（见 Enemy._canSeePlayer）
+        this.boundaryHold = false;
 
         // 掉落 / 破坏记录：木箱与宝箱不复活（Boss 入口补给除外）
         this.eliteDropped = new Set();
@@ -263,9 +265,43 @@ BW.GameScene = class GameScene extends Phaser.Scene {
         const followScreenX = cam.width * BW.CONFIG.camera.anchorX;
         const exitDistance = cam.width + halfBody - followScreenX;
 
-        if (this.player.x < BW.Backdrop.sectionEnd() - exitDistance) return;
+        const exitX = BW.Backdrop.sectionEnd() - exitDistance;
+        if (this.player.x < exitX) return;
+
+        // 段尾清场检查（Metal Slug 式：敌兵没清完不放行）：镜头锁到段尾定格位，
+        // 玩家被视野右缘錧住走不进下一场景；清完后 unlockWave，下一帧即转场。
+        // 锁定位按锁屏 wave 规范取判定点 - 视口宽 × anchorX（到达判定点时
+        // 镜头目标与锁定位置重合，视觉无缝）；钳制后玩家最多到 sectionEnd 内侧，
+        // 不会越过段边界露馅。幂等：未清完期间每帧重复 lockWave 同一位置；
+        // 死亡重生不重置（残敌仍在，与原地复活自洽）。
+        if (this._hasBlockingEnemies()) {
+            this.boundaryHold = true;
+            BW.CameraMgr.lockWave(exitX - cam.width * BW.CONFIG.camera.anchorX);
+            return;
+        }
+
+        // 清场完毕放行：撤掉段尾锁（可能是本处挂的，也可能是挡路组的组锁），
+        // 玩家停在画面右缘（仍过判定点），下一帧即转场
+        this.boundaryHold = false;
+        if (BW.CameraMgr.lockWaveX != null) BW.CameraMgr.unlockWave();
 
         this._startSectionTransition(BW.Backdrop.current + 1);
+    }
+
+    /*
+     * 是否还有会挡路的敌兵：场上的活敌 + 等待安全刷出的挂起兵 +
+     * 未被摧毁的刷兵源（压力阀「打不停」同样算未清空）。
+     * 败退中的敌人（Mid-Boss 弃战）有自己的退场演出，不算挡路；
+     * Boss 常驻 enemyGroup 但有独立的开战逻辑（boss 场锁相机），不算段内挡路敌兵。
+     */
+    _hasBlockingEnemies() {
+        const activeGroup = this.spawnGroups.find((g) => g.state === 'active');
+        if (activeGroup) {
+            if (activeGroup.pending.length > 0) return true;
+            if (activeGroup.source && !activeGroup.sourceDead) return true;
+        }
+        return this.enemyGroup.getChildren().some((enemy) =>
+            !enemy.isBoss && enemy.active && !enemy.isDying && !enemy.retreatState);
     }
 
     _startSectionTransition(nextIndex) {

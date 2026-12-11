@@ -4,9 +4,14 @@
  * 三套模式，由关卡数据 level.camera 决定切换点：
  *   horizontal  横向 lerp 跟随、y 锁死（工地 / 结构层）
  *   climb       纵向 lerp 跟随、x 在进入时定住（施工电梯攀爬段）
+ *               fromX 必须 ≤ 关内电梯乘客区间左缘（elev.x - 宽/2 - 玩家半宽）：
+ *               主角贴着电梯侧壁就被算作乘客抬起，fromX 太靠右会让相机停在
+ *               horizontal 模式锁死 scrollY，主角被抬出画面顶部（试玩 bug）
  *   boss        x 与 y 都锁死，切入时 0.4s 补间过渡（顶层 Boss 场）
  *   lockWave    锁屏 wave：横向段内锁到指定 scrollX，清完刷兵组后放行
  *               （数据来源 level.spawnGroups[].lockScreen，Metal Slug 式 scroll-and-stop）
+ *               段尾清场检查复用同一机制：敌兵没清完到达段边界时锁住不放行，
+ *               清完自动解锁转场（见 GameScene._checkSectionBoundary）
  *
  * 设计要点：
  * - 横向段「只向右推进不回头」，攀爬段「只向上推进不回头」由各自的钳制实现。
