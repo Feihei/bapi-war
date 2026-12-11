@@ -5,8 +5,9 @@
  * 由独立演出精灵顶替；结束时恢复本体可见，再回调调用方做 respawn / 交还控制。
  */
 BW.Entrance = {
-    // x/y 为落点（脚底），onArrive 在站定、演出精灵销毁后调用
-    play(scene, x, y, onArrive) {
+    // x/y 为落点（脚底），onArrive 在站定、演出精灵销毁后调用；
+    // keepBodyUntilLand：复生场景用——躺平的尸体保持可见到便便砸地那一刻再隐藏（开场不传，本体始终隐藏）
+    play(scene, x, y, onArrive, keepBodyUntilLand) {
         const cfg = BW.CONFIG.player.entrance;
         const now = scene.time.now;
         const emergeMs = Math.round(cfg.emergeFrames / cfg.emergeFps * 1000);
@@ -24,7 +25,7 @@ BW.Entrance = {
         player.setVelocity(0, 0);
         if (player.body) player.body.enable = false;
         if (player.anims) player.anims.stop();
-        player.setVisible(false);
+        if (!keepBodyUntilLand) player.setVisible(false);
 
         // 演出精灵与主角同规格（256 帧、脚底基线、显示缩放）
         const fx = scene.add.sprite(x, y - cfg.dropHeightPx, 'player-emerge', 0);
@@ -43,6 +44,8 @@ BW.Entrance = {
                 scene.cameras.main.shake(cfg.shakeMs, cfg.shakeIntensity);
                 BW.Effects.burst(x, y - 24, cfg.burstRadius, 0x7c4a1e);
                 BW.SoundMgr.play('bump');
+                // 尸体保持到砸地为止（复生场景），砸地即隐藏本体，交给钻出演出精灵
+                if (keepBodyUntilLand) player.setVisible(false);
 
                 // 3) 钻出（便便堆 → 露头 → 半身 → 站定）
                 fx.play('player-emerge', true);

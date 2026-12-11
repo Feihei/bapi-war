@@ -1765,7 +1765,13 @@ BW.GameScene = class GameScene extends Phaser.Scene {
     _loseLife() {
         if (this.isEnding || this.pendingRespawn) return;
 
-        const lives = this.registry.get('lives') - 1;
+        // 调试无限命（URL ?infinite=1 或配置 debug.infiniteLives）：
+        // 不扣命、保持满心，照常走复活流程，永不触发 game over（供流程测试玩通全关）
+        const infiniteLives = BW.CONFIG.debug.infiniteLives
+            || /(?:\?|&)infinite=1(?:&|$)/.test(window.location.search);
+        const lives = infiniteLives
+            ? BW.CONFIG.player.maxLives
+            : this.registry.get('lives') - 1;
         this.registry.set('lives', lives);
 
         this.cameras.main.shake(180, 0.006);
@@ -1781,7 +1787,8 @@ BW.GameScene = class GameScene extends Phaser.Scene {
 
             // Metal Slug 式：在最近站稳处原地复活，不重置敌人
             const point = this._resolveRespawnPoint();
-            // 便便空降登场演出（与开场同一套）；演出全程敌人停火，站定后才真正复活
+            // 便便空降登场演出（与开场同一套）；演出全程敌人停火，站定后才真正复活。
+            // keepBodyUntilLand：躺平的尸体保持可见到便便砸地再隐藏，与倒地表衔接成完整演出
             BW.Entrance.play(this, point.x, point.y, () => {
                 if (this.isEnding) return;
                 this.pendingRespawn = false;
@@ -1789,7 +1796,7 @@ BW.GameScene = class GameScene extends Phaser.Scene {
                 this.enemyFreezeUntil = this.time.now + BW.CONFIG.player.respawnEnemyFreezeMs;
                 this.player.respawn(point.x, point.y, this.time.now);
                 this._refreshCheckpointChests();
-            });
+            }, true);
         });
     }
 

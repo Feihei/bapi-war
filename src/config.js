@@ -38,9 +38,9 @@ BW.CONFIG = {
         // 原地复活后敌人停火时长（Metal Slug 式宽限）
         respawnEnemyFreezeMs: 1200,
         dropThroughMs: 250,
-        // 受击→倒地→复生的演出时长（覆盖一碰即死的反馈窗口）
+        // 受击→倒地→复生的演出时长（覆盖一碰即死的反馈窗口；deathAnimMs 需 ≥ death 表帧数×deathFps 周期，5 帧 @10fps）
         hitAnimMs: 170,
-        deathAnimMs: 320,
+        deathAnimMs: 520,
         // 便便空降登场：开场与每次原地复活都播。坠落 → 砸地震动 → 钻出站定。
         entrance: {
             dropHeightPx: 620,      // 便便从落点上方多高开始下落（超出屏幕上沿即可）
@@ -231,7 +231,10 @@ BW.CONFIG = {
 
     // 调试
     debug: {
-        collisionBoxes: false
+        collisionBoxes: false,
+        // 无限命（流程测试用）：不扣命，死亡后照常原地复活，永不 game over。
+        // URL 加 ?infinite=1 亦可临时开启，无需改配置。
+        infiniteLives: false
     },
 
     // 本地存档

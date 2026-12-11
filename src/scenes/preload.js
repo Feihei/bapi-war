@@ -81,7 +81,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
             ['player-jump', 'player-jump-2-sheet.png'],
             ['player-shoot', 'player-shoot-2-sheet.png'],
             ['player-hurt', 'player-hurt-2-sheet.png'],
-            ['player-death', 'player-death-3-sheet.png'],
+            ['player-death', 'player-death-5-sheet.png'],
             ['player-sit-scoot', 'player-sit-scoot-4-sheet.png']
         ];
         playerActions.forEach(([key, file]) => {
@@ -230,7 +230,7 @@ BW.PreloadScene = class PreloadScene extends Phaser.Scene {
         mkAnim('player-jump', 'player-jump', 0, 1, BW.CONFIG.animation.jumpFps, 0);
         mkAnim('player-shoot', 'player-shoot', 0, 1, BW.CONFIG.animation.shootFps, 0);
         mkAnim('player-hurt', 'player-hurt', 0, 1, BW.CONFIG.animation.hurtFps, 0);
-        mkAnim('player-death', 'player-death', 0, 2, BW.CONFIG.animation.deathFps, 0);
+        mkAnim('player-death', 'player-death', 0, 4, BW.CONFIG.animation.deathFps, 0);
         mkAnim('player-sit-scoot', 'player-sit-scoot', 0, 3, BW.CONFIG.animation.sitScootFps, -1);
 
         // 敌人动作：走路 / 攻击均为 H3 视频抽帧循环（同一主图、同一缩放比例）
